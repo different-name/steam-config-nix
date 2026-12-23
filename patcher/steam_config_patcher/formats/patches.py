@@ -2,7 +2,7 @@ import json
 import math
 import struct
 
-from steam_config_patcher.formats import ini, reg, sourceconvars
+from steam_config_patcher.formats import ini, reg, sjson, sourceconvars
 from steam_config_patcher.types import PatchOp
 from steam_config_patcher.vdf import text as vdf_text
 from steam_config_patcher.vdf.text import VdfNode
@@ -95,6 +95,8 @@ def _render_unity_prefs_patch(content: dict, existing: bytes) -> bytes:
 def render(patch_op: PatchOp, existing: bytes) -> bytes:
     if patch_op.format == "json":
         return _render_json_patch(patch_op.content, existing)
+    if patch_op.format == "sjson":
+        return sjson.apply(patch_op.content, existing)
     if patch_op.format == "ini":
         return ini.apply(patch_op.content, existing)
     if patch_op.format == "registry":

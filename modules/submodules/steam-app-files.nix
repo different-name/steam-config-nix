@@ -111,6 +111,7 @@ let
           type = types.enum [
             "ini"
             "json"
+            "sjson"
             "registry"
             "keyvalue"
             "unityPrefs"
@@ -122,6 +123,7 @@ let
 
             - `"ini"`: `content` is an attrset of section names to attrsets of key/value pairs. A list writes the key once per element, which is how engines such as Unreal store a multi-valued setting.
             - `"json"`: `content` is a nested attrset deep-merged into the file.
+            - `"sjson"`: the simplified JSON of Autodesk Stingray (formerly Bitsquid) games. `content` is a nested attrset deep-merged into the file. Each named key is set in place, or appended to its parent object if absent, and everything else in the file is left untouched. A list replaces the whole array.
             - `"registry"`: a Wine registry file (`system.reg`/`user.reg`). `content` maps a key path to an attrset of value names, where a string becomes a `REG_SZ` and an integer a `REG_DWORD`. The path separator may be `/` or `\\`.
             - `"keyvalue"`: a Valve KeyValues (VDF) file. `content` is a nested attrset deep-merged into the file.
             - `"unityPrefs"`: Unity PlayerPrefs in a Wine `user.reg`. `content` maps a registry path (`Software/<Company>/<Product>`, using `/` or `\\` as the separator) to an attrset of PlayerPrefs keys, hashing each key the way Unity does and encoding the value by its type (integer, float, boolean, or string).

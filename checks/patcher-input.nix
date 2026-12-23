@@ -48,6 +48,18 @@ pkgs.writeText "patcher-input.json" (
         }
         {
           location = "game";
+          target = "config/game.sjson";
+          format = "sjson";
+          content = {
+            vsync = false;
+            render_settings = {
+              sharpness = 0.5;
+            };
+          };
+          createIfMissing = true;
+        }
+        {
+          location = "game";
           target = "config/game.vdf";
           format = "keyvalue";
           content = {

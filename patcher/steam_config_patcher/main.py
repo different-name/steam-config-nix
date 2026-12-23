@@ -57,7 +57,7 @@ class PatchOpSchema(StrictSchema):
     location: Literal["game", "prefix"]
     target: str
     format: Literal[
-        "ini", "json", "registry", "keyvalue", "unityPrefs", "sourceConvars"
+        "ini", "json", "sjson", "registry", "keyvalue", "unityPrefs", "sourceConvars"
     ]
     content: dict
     createIfMissing: bool
