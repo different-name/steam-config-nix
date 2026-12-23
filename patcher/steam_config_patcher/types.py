@@ -172,7 +172,7 @@ class PatchOp:
     location: FileLocation
     target: str
     format: Literal[
-        "ini", "json", "registry", "keyvalue", "unityPrefs", "sourceConvars"
+        "ini", "json", "sjson", "registry", "keyvalue", "unityPrefs", "sourceConvars"
     ]
     content: dict
     create_if_missing: bool

@@ -484,6 +484,9 @@
 
               grep -q Fullscreen "$install/config/game.ini"
 
+              grep -Fxq 'vsync = false' "$install/config/game.sjson"
+              grep -Fq 'sharpness = 0.5' "$install/config/game.sjson"
+
               grep -q hard "$install/config/game.vdf"
 
               pfx="$steam/steamapps/compatdata/620/pfx"
