@@ -81,23 +81,21 @@ pub fn apply(steam_dir: &Path, ids: &BTreeSet<u32>, icons_dir: &Path, data_dirs:
     if ids.is_empty() {
         return;
     }
-    let common: BTreeMap<u32, Dict> = match fs::read(steam_dir.join("appcache/appinfo.vdf")) {
-        Ok(data) => match appinfo::load_common(&data, ids) {
-            Ok(common) => common,
-            Err(e) => {
-                log(format!(
-                    "appinfo.vdf could not be read ({e}), using the Steam icon"
-                ));
-                BTreeMap::new()
-            }
-        },
-        Err(e) => {
-            log(format!(
-                "appinfo.vdf could not be read ({e}), using the Steam icon"
-            ));
-            BTreeMap::new()
-        }
+    let single = steam_dir.join("appcache/appinfo.vdf");
+    // steam shards and deletes a leftover appinfo.vdf, so one present is newer
+    let loaded = if single.exists() {
+        fs::read(&single)
+            .map_err(|e| e.to_string())
+            .and_then(|data| appinfo::load_common(&data, ids))
+    } else {
+        appinfo::load_sharded(&steam_dir.join("appcache/appinfo"), ids)
     };
+    let common: BTreeMap<u32, Dict> = loaded.unwrap_or_else(|e| {
+        log(format!(
+            "Steam's app info could not be read ({e}), using the Steam icon"
+        ));
+        BTreeMap::new()
+    });
     let mut bases = vec![icons_dir.to_path_buf()];
     bases.extend(data_dirs.iter().map(|d| d.join("icons")));
     let fallback = fallback(&bases);
@@ -129,7 +127,8 @@ pub fn apply(steam_dir: &Path, ids: &BTreeSet<u32>, icons_dir: &Path, data_dirs:
 #[cfg(test)]
 mod tests {
     use super::apply;
-    use crate::appinfo::fixtures::{build_v40, common};
+    use crate::appinfo::fixtures::{build_v40, build_v42, common};
+    use crate::appinfo::shard;
     use crate::writers::testing::temp;
     use std::collections::BTreeSet;
     use std::fs;
@@ -183,6 +182,24 @@ mod tests {
         );
         apply(&steam, &BTreeSet::new(), &icons, &[]);
         assert!(!out.exists());
+    }
+
+    #[test]
+    fn reads_the_sharded_app_info() {
+        let root = temp("icons-sharded");
+        let steam = steam_dir(&root, true);
+        fs::remove_file(steam.join("appcache/appinfo.vdf")).unwrap();
+        let shards = steam.join("appcache/appinfo");
+        fs::create_dir_all(&shards).unwrap();
+        let index = shard(620);
+        fs::write(
+            shards.join(format!("appinfo_{index:02x}.vdf")),
+            build_v42(index, &[(620, common("Portal", Some("abc123"), None))]),
+        )
+        .unwrap();
+        let icons = root.join("icons");
+        apply(&steam, &[620].into_iter().collect(), &icons, &[]);
+        assert!(managed(&icons, "32x32").is_file());
     }
 
     #[test]
