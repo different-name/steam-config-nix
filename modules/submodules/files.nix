@@ -123,6 +123,7 @@ let
           type = types.enum [
             "ini"
             "json"
+            "sjson"
             "registry"
             "unityPrefs"
             "keyvalue"
@@ -134,6 +135,7 @@ let
 
             - `"ini"`: `content` maps section names to keys. A list value writes the key once per element, which is how Unreal stores a multi-valued setting. Duplicate keys that are not named are kept.
             - `"json"`: `content` is deep merged into the file.
+            - `"sjson"`: the simplified JSON of Autodesk Stingray (formerly Bitsquid) games, such as `user_settings.config`. `content` is deep merged into the file: each key is set in place or added to its parent object. Comments are kept. A list replaces the whole array.
             - `"registry"`: a Wine registry file such as `user.reg`. `content` maps a key path (`/` or `\` separated) to value names. A string is written as `REG_SZ`, an integer or boolean as `REG_DWORD`.
             - `"unityPrefs"`: Unity PlayerPrefs in a Wine `user.reg`. `content` maps `Software/<Company>/<Product>` to plain PlayerPrefs keys. Each key is hashed the way Unity does and the value encoded by its type: integer, float, boolean or string.
             - `"keyvalue"`: a Valve KeyValues (VDF) file. `content` is deep merged into the file. Comments are not kept.

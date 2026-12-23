@@ -3,6 +3,7 @@ pub mod ini;
 pub mod json;
 pub mod keyvalue;
 pub mod registry;
+pub mod sjson;
 pub mod text;
 
 use serde_json::Value;
@@ -32,6 +33,7 @@ pub fn apply(format: &str, content: &Value, existing: &[u8]) -> Result<Vec<u8>, 
     match format {
         "ini" => ini::apply(content, existing),
         "json" => json::apply(content, existing),
+        "sjson" => sjson::apply(content, existing),
         "registry" => registry::apply(content, existing),
         "unityPrefs" => registry::apply_unity(content, existing),
         "keyvalue" => keyvalue::apply(content, existing),
