@@ -9,8 +9,10 @@ wait for Steam.
 ## Launch options apply at the next launch
 
 `env`, `args`, `wrappers`, `preHook`, `files` and the other options the launch
-step reads take effect the next time the game starts through Steam. Steam can
-stay open. See [How launch options work]({{< relref "/docs/launch-options" >}}).
+step reads take effect the next time the game starts through Steam, with Steam
+left open. This needs Steam started by the module's `steam` command, see
+[Getting started]({{< relref "/docs/getting-started" >}}) and [How launch
+options work]({{< relref "/docs/launch-options" >}}).
 
 ## Steam's own settings wait for Steam to close
 
@@ -20,8 +22,8 @@ per-app settings such as `betaBranch` and `language`, `libraryFolders`, and
 client settings such as `desktopUiScale`. A user service,
 `steam-config-patcher.service`, writes them at every activation.
 
-`onSteamRunning` sets what the service does when one of them changed and Steam
-is running:
+`onSteamRunning` sets what the service does when Steam's files differ from your
+configuration and Steam is running:
 
 ```nix {filename="configuration.nix"}
 {
@@ -29,31 +31,35 @@ is running:
 }
 ```
 
-- `"wait"`, the default: wait for Steam to exit, then write
-- `"close"`: wait for a running game to exit, then close Steam and write
-- `"force-close"`: close Steam and write at once, closing a running game with it
-- `"skip"`: write nothing and send a notification. The next activation with
-  Steam closed writes them
+- `"wait"`, the default: wait for Steam to exit, then write.
+- `"close"`: wait for a running game to exit, then close Steam and write.
+- `"force-close"`: close Steam and write at once, closing a running game with
+  it.
+- `"skip"`: write nothing and send a notification. The service writes them the
+  next time it runs with Steam closed.
 
-Under Home Manager the option is the same, in `home.nix`. Steam is not started
-again after `"close"` or `"force-close"`.
+Under Home Manager the option is the same, in `home.nix`. After `"close"` or
+`"force-close"` Steam stays closed until you start it again.
 
 ## Troubleshooting
 
 ### A rebuild did not change Steam's settings
 
-The service is waiting for Steam to exit:
+Read the service's log:
 
 ```console
-$ journalctl --user -u steam-config-patcher.service -b
+$ journalctl --user -u steam-config-patcher.service -b -o cat
 steam-config-nix: Steam is running, waiting for it to exit
 ```
 
-Close Steam and the settings are written. With `onSteamRunning = "close"` the
-service closes Steam itself.
-
-With `"skip"` the log reads `Steam is running, its settings are applied on the
-next activation after it is closed`. Close Steam and rebuild again.
+- `Steam is running, waiting for it to exit`: close Steam and the settings are
+  written, or set `onSteamRunning = "close"` to have the service close it.
+- `Steam is running, its settings are applied on the next activation after it is closed`:
+  `onSteamRunning` is `"skip"`. Close Steam and rebuild again.
+- `Steam has not been run yet`: there is nothing to write to until Steam has
+  started once.
+- `<file>: <error>`, with a `could not update <file>` notification: that file
+  could not be written, for the reason given.
 
 ### A game closed during a rebuild
 
@@ -62,13 +68,21 @@ with it. `"close"` waits for the game to exit first.
 
 ### A removed option is still applied
 
-Removing an option restores the value the setting had before the module first
-set it. If Steam changed that setting in the meantime, Steam's value stays.
-Launch options you remove are gone at the next launch.
+Removing a setting the service writes restores the value it had before the
+module first set it. If Steam changed that setting in the meantime, Steam's
+value stays.
+
+A removed `env`, `args` or `wrappers` entry is gone at the next launch. Keys set
+by `writeKeys` and files written by `writeDefault` stay on disk.
 
 ### File changes do not show up
 
-`files` entries are applied by the launch step each time the game starts through
-Steam, not at rebuild. `files.prefix` entries and winetricks verbs wait for the
-game's Proton prefix, which Proton creates at the first launch, so they apply
-from the second launch on.
+- `files` entries are applied by the launch step each time the game starts
+  through Steam, not at rebuild.
+- A `writeDefault` file is written only when it is missing, so a changed
+  `source` is not written until you delete the file.
+- A `writeKeys` target the game has not created yet is skipped until it exists,
+  unless `createIfMissing` is set.
+- `files.prefix` entries and winetricks verbs wait for the game's Proton prefix,
+  which Proton creates at the first launch, so they apply from the second launch
+  on.

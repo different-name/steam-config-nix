@@ -104,8 +104,8 @@ the module waits for that. To have it close Steam for you instead:
 }
 ```
 
-[How changes are applied]({{< relref "/docs/applying-changes" >}}) covers the
-other choices.
+[Apply changes while Steam is running]({{< relref "/docs/applying-changes" >}})
+covers the other choices.
 
 ## Where to go next
 

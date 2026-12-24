@@ -392,7 +392,15 @@ let
           text = lib.concatMapStrings (part: if lib.isList part then "```nix\n" else part) (
             builtins.split "```nix \\{filename=\"[^\"]*\"}\n" (lib.readFile page)
           );
-          after = lib.drop 1 (lib.splitString "```nix\n" text);
+          # any other fence attribute would drop the block from the check without a word
+          others = lib.filter (m: lib.isList m && m != [ "eval=false" ]) (
+            builtins.split "```nix \\{([^}]*)}" text
+          );
+          after =
+            assert lib.assertMsg (
+              others == [ ]
+            ) "${toString page}: a nix fence takes only {filename=\"...\"} or {eval=false}";
+            lib.drop 1 (lib.splitString "```nix\n" text);
           relative = lib.removePrefix "${toString ../docs/content}/" (toString page);
         in
         lib.imap0 (index: chunk: {
