@@ -116,6 +116,8 @@ let
           format = "ini";
           content.S.a = 1;
         };
+        apps."620".wrappers = [ "${art}" ];
+        nonSteamApps.script.target = "${art}";
       };
     }
     { programs.steam-config.apps."620".files.game.writeKeys."a.ini".content.S.b = 2; }
@@ -485,6 +487,11 @@ in
       lib.hasContext kept && lib.hasSuffix "-default.nix" kept
     ) "a path inside the store keeps a reference";
     assert lib.assertMsg (keepPath "/mnt/games" == "/mnt/games") "a string path is left alone";
+    assert lib.assertMsg (
+      mergedKeys.programs.steam-config.apps."620".wrappers == [ "${art}" ]
+      && mergedKeys.programs.steam-config.nonSteamApps.script.target == "${art}"
+      && lib.hasContext (lib.head mergedKeys.programs.steam-config.apps."620".wrappers)
+    ) "a store path string is kept as given";
     assert lib.assertMsg (
       !(eval.systemd.user.targets ? "steam-app-jellycar")
     ) "an app without systemd.enable gets no target";
