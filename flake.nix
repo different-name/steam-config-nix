@@ -27,7 +27,8 @@
 
       packages.${system} = {
         default = self.packages.${system}.steam-config-patcher;
-        steam-config-launch = pkgs.callPackage ./pkgs/launch.nix { };
+        # static, as steam's overlay preload fails in a loader from another glibc
+        steam-config-launch = pkgs.pkgsStatic.callPackage ./pkgs/launch.nix { };
         steam-config-patcher = pkgs.callPackage ./pkgs/patcher.nix { };
       };
 

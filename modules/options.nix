@@ -116,7 +116,7 @@ in
           else
             self.packages.${pkgs.stdenv.hostPlatform.system}.steam-config-launch;
         defaultText = lib.literalMD "`steam-config-launch` from this flake, or the NixOS value under Home Manager when the NixOS module is enabled";
-        description = "The launch step Steam runs every game through, which applies an app's launch options and serves its files. It is on `PATH` for `steam-config-launch show <app>`. Under Home Manager with the NixOS module enabled, Steam runs the NixOS value.";
+        description = "The launch step Steam runs every game through, which applies an app's launch options and serves its files. It is on `PATH` for `steam-config-launch show <app>`. Under Home Manager with the NixOS module enabled, Steam runs the NixOS value. Steam preloads its overlay library into this step, so build a replacement statically or from the nixpkgs Steam comes from.";
       };
     };
 
