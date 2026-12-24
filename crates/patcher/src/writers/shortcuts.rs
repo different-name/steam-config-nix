@@ -55,9 +55,6 @@ fn entry_for(id: u32, shortcut: &Shortcut, new: bool) -> Dict {
         ("LaunchOptions".into(), Value::Str(String::new())),
         ("AllowDesktopConfig".into(), Value::Int32(1)),
     ];
-    if let Some(hidden) = shortcut.hidden {
-        entry.push(("IsHidden".into(), Value::Int32(hidden as u32)));
-    }
     if let Some(vr) = shortcut.vr {
         entry.push(("OpenVR".into(), Value::Int32(vr as u32)));
     }
@@ -231,7 +228,7 @@ mod tests {
         wrote
     }
 
-    const PROBE: &str = r#""shortcuts": {"4132570534": {"name": "probe", "exe": "/opt/probe/run", "dir": "/opt/probe", "vr": true, "hidden": true, "icon": "/i.png"}}"#;
+    const PROBE: &str = r#""shortcuts": {"4132570534": {"name": "probe", "exe": "/opt/probe/run", "dir": "/opt/probe", "vr": true, "icon": "/i.png"}}"#;
 
     #[test]
     fn recursive_update_adds_changes_and_reports() {
@@ -280,7 +277,6 @@ mod tests {
         assert_eq!(e.get("icon"), Some(&Value::Str("/i.png".into())));
         assert_eq!(e.get("LaunchOptions"), Some(&Value::Str(String::new())));
         assert_eq!(e.get("AllowDesktopConfig"), Some(&Value::Int32(1)));
-        assert_eq!(e.get("IsHidden"), Some(&Value::Int32(1)));
         assert_eq!(e.get("OpenVR"), Some(&Value::Int32(1)));
         assert_eq!(e.get("tags"), Some(&Value::Dict(Dict::new())));
         assert!(e.get("AllowOverlay").is_none());

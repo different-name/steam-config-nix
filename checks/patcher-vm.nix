@@ -141,7 +141,6 @@ let
       dir = "/opt/probe";
       vr = true;
       overlay = false;
-      hidden = true;
       icon = "${icon}";
     };
   };

@@ -493,13 +493,6 @@ in
       description = "Whether the app is listed in the VR library. `null` leaves the existing setting alone.";
     };
 
-    hidden = lib.mkOption {
-      type = with types; nullOr bool;
-      default = null;
-      example = true;
-      description = "Whether the shortcut is hidden in the library. `null` leaves the existing setting alone.";
-    };
-
     seed = lib.mkOption {
       type = types.str;
       default = name;
@@ -517,6 +510,7 @@ in
     };
 
     isHidden = removedOption;
+    hidden = removedOption;
     allowOverlay = removedOption;
   };
 
@@ -532,7 +526,12 @@ in
             (lib.optional (
               config.appKey == ""
             ) "an attribute name needs at least one letter or digit in a-z0-9.")
-            (lib.optional (config.isHidden != null) "`isHidden` was renamed to `hidden`.")
+            (lib.optional (config.isHidden != null)
+              "`isHidden` was removed, as Steam ignores a shortcut's hidden flag. Hide it from the library in Steam instead."
+            )
+            (lib.optional (config.hidden != null)
+              "`hidden` was removed, as Steam ignores a shortcut's hidden flag. Hide it from the library in Steam instead."
+            )
             (lib.optional (config.allowOverlay != null) "`allowOverlay` was renamed to `overlay`.")
           ]
         )
