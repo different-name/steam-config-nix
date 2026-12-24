@@ -82,7 +82,7 @@ let
       _: app:
       lib.nameValuePair (toString app.id) (
         lib.filterAttrs (_: v: v != null && v != { }) {
-          inherit (app) name overlay hidden;
+          inherit (app) name overlay;
           exe = keepPath app.target;
           dir = app.startIn;
           icon = if app.artwork.icon == null then null else keepPath app.artwork.icon;

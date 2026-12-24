@@ -22,7 +22,7 @@ own:
 - `target`: the executable, as a package (resolved with `lib.getExe`) or an
   absolute path
 - `startIn`: working directory, defaulting to `target`'s directory
-- `hidden`, `inVrLibrary`: the usual shortcut toggles
+- `inVrLibrary`: whether the app is listed in the VR library
 - `artwork.icon`: the shortcut's icon
 
 Options that act on a Steam-installed game, such as `files.game` and

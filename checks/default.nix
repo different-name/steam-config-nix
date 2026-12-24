@@ -282,6 +282,10 @@ let
         allowOverlay = false;
         isHidden = true;
       };
+      nonSteamApps.hidden = {
+        target = "/opt/h";
+        hidden = true;
+      };
       nonSteamApps."620".target = "/opt/b";
       nonSteamApps."!!!".target = "/opt/c";
       apps."620".env = {
@@ -709,7 +713,8 @@ in
     assert expectMessage "`overlay.\"./\"` serves the whole game and cannot be `readOnly`";
     assert expectMessage "`place` was renamed";
     assert expectMessage "`allowOverlay` was renamed to `overlay`";
-    assert expectMessage "`isHidden` was renamed to `hidden`";
+    assert expectMessage "`isHidden` was removed, as Steam ignores";
+    assert expectMessage "`hidden` was removed, as Steam ignores";
     assert expectMessage "programs.steam.config was renamed to programs.steam-config";
     assert expectMessage "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`";
     assert expectMessage "`env.WINEDLLOVERRIDES` is replaced by `dllOverrides`";
