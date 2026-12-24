@@ -73,9 +73,13 @@ fn read_array<const N: usize>(data: &[u8], offset: usize) -> Result<([u8; N], us
 fn read_dict(
     data: &[u8],
     mut offset: usize,
-    top_level: bool,
+    depth: usize,
     read_key: KeyReader,
 ) -> Result<(Dict, usize), String> {
+    if depth > crate::MAX_DEPTH {
+        return Err("nested too deeply".into());
+    }
+    let top_level = depth == 0;
     let mut result = Dict::new();
     loop {
         let Some(&value_type) = data.get(offset) else {
@@ -92,7 +96,7 @@ fn read_dict(
         offset = next;
         let value = match value_type {
             TYPE_DICT => {
-                let (dict, next) = read_dict(data, offset, false, read_key)?;
+                let (dict, next) = read_dict(data, offset, depth + 1, read_key)?;
                 offset = next;
                 Value::Dict(dict)
             }
@@ -128,7 +132,7 @@ fn read_dict(
 }
 
 pub fn loads(data: &[u8]) -> Result<Dict, String> {
-    let (result, offset) = read_dict(data, 0, true, &read_cstring)?;
+    let (result, offset) = read_dict(data, 0, 0, &read_cstring)?;
     if offset != data.len() {
         return Err("trailing data after top-level block".into());
     }
@@ -140,7 +144,7 @@ pub fn read_block(
     offset: usize,
     read_key: KeyReader,
 ) -> Result<(Dict, usize), String> {
-    read_dict(data, offset, false, read_key)
+    read_dict(data, offset, 1, read_key)
 }
 
 fn write_cstring(value: &str, out: &mut Vec<u8>) -> Result<(), String> {
@@ -242,6 +246,25 @@ mod tests {
     #[test]
     fn round_trip() {
         assert_eq!(loads(&dumps(&golden()).unwrap()).unwrap(), golden());
+    }
+
+    fn nested(levels: usize) -> Vec<u8> {
+        let mut data = Vec::new();
+        for _ in 0..levels {
+            data.extend_from_slice(b"\x00k\x00");
+        }
+        data.extend(std::iter::repeat_n(0x08u8, levels));
+        data
+    }
+
+    #[test]
+    fn deep_nesting_is_an_error_not_a_stack_overflow() {
+        assert_eq!(loads(&nested(1_000_000)).unwrap_err(), "nested too deeply");
+    }
+
+    #[test]
+    fn nesting_within_the_limit_loads() {
+        assert!(loads(&nested(200)).is_ok());
     }
 
     #[test]
