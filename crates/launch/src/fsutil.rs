@@ -1,7 +1,7 @@
 use std::fs;
 use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub fn exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
@@ -63,6 +63,15 @@ pub fn relative<'a>(path: &'a Path, base: &Path) -> &'a str {
 
 pub fn ancestors(target: &str) -> impl Iterator<Item = &str> {
     target.match_indices('/').map(move |(i, _)| &target[..i])
+}
+
+// a symlinked file is edited where it points, so the link stays; a dangling one resolves a single step
+pub fn resolve(path: &Path) -> PathBuf {
+    match fs::read_link(path) {
+        Ok(link) => fs::canonicalize(path)
+            .unwrap_or_else(|_| path.parent().unwrap_or(Path::new("/")).join(link)),
+        Err(_) => path.to_path_buf(),
+    }
 }
 
 // the pid keeps two launches that share a prefix off each other's temp file
