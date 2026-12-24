@@ -263,8 +263,12 @@ mod tests {
     }
 
     #[test]
-    fn nesting_within_the_limit_loads() {
-        assert!(loads(&nested(200)).is_ok());
+    fn loads_up_to_the_limit_and_refuses_one_more() {
+        assert!(loads(&nested(crate::MAX_DEPTH)).is_ok());
+        assert_eq!(
+            loads(&nested(crate::MAX_DEPTH + 1)).unwrap_err(),
+            "nested too deeply"
+        );
     }
 
     #[test]

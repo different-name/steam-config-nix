@@ -308,9 +308,13 @@ mod tests {
     }
 
     #[test]
-    fn nesting_within_the_limit_parses() {
-        let root = parse(&nested(200)).unwrap();
+    fn parses_up_to_the_limit_and_refuses_one_more() {
+        let root = parse(&nested(crate::MAX_DEPTH)).unwrap();
         drop(dump(&root));
+        assert_eq!(
+            parse(&nested(crate::MAX_DEPTH + 1)).unwrap_err(),
+            "nested too deeply"
+        );
     }
 
     #[test]
