@@ -40,13 +40,11 @@ pub fn apply(location: &Location, name: &str, root: &Path, originals: &Path) -> 
         let original = originals.join(&entry.target);
         if let Some(bytes) = &existing {
             if !fsutil::exists(&original) {
-                let tmp = original.with_extension("scn-tmp");
                 let kept = original
                     .parent()
                     .map(fs::create_dir_all)
                     .unwrap_or(Ok(()))
-                    .and_then(|_| fs::write(&tmp, bytes))
-                    .and_then(|_| fs::rename(&tmp, &original));
+                    .and_then(|_| fsutil::write_atomic(&original, bytes));
                 if let Err(e) = kept {
                     failures.push(format!(
                         "{name}/{}: keeping the original: {e}",
@@ -67,13 +65,11 @@ pub fn apply(location: &Location, name: &str, root: &Path, originals: &Path) -> 
         if after == before {
             continue;
         }
-        let tmp = dest.with_extension("scn-tmp");
         let written = dest
             .parent()
             .map(fs::create_dir_all)
             .unwrap_or(Ok(()))
-            .and_then(|_| fs::write(&tmp, &after))
-            .and_then(|_| fs::rename(&tmp, &dest));
+            .and_then(|_| fsutil::write_atomic(&dest, &after));
         match written {
             Ok(()) => crate::log(format!("{name}/{}: keys set", entry.target)),
             Err(e) => failures.push(format!("{name}/{}: {e}", entry.target)),
