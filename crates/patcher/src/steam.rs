@@ -41,7 +41,7 @@ pub fn user_ids(steam_dir: &Path) -> Vec<u32> {
 
 pub fn library_paths(steam_dir: &Path) -> Vec<PathBuf> {
     let mut paths = vec![steam_dir.to_path_buf()];
-    for rel in ["config/libraryfolders.vdf", "steamapps/libraryfolders.vdf"] {
+    for rel in ["steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"] {
         let file = steam_dir.join(rel);
         let Ok(text) = fs::read_to_string(&file) else {
             continue;
@@ -267,6 +267,23 @@ mod tests {
             format!("\"libraryfolders\"\n{{\n{blocks}}}\n"),
         )
         .unwrap();
+    }
+
+    #[test]
+    fn library_paths_prefer_the_steamapps_copy() {
+        let root = temp("libs-steamapps");
+        let steam_dir = root.join("steam");
+        let stale = root.join("stale");
+        let current = root.join("current");
+        write_libraryfolders(&steam_dir, &[&stale]);
+        let config = fs::read_to_string(steam_dir.join("config/libraryfolders.vdf")).unwrap();
+        fs::create_dir_all(steam_dir.join("steamapps")).unwrap();
+        fs::write(
+            steam_dir.join("steamapps/libraryfolders.vdf"),
+            config.replace(&stale.display().to_string(), &current.display().to_string()),
+        )
+        .unwrap();
+        assert_eq!(library_paths(&steam_dir), vec![steam_dir.clone(), current]);
     }
 
     #[test]

@@ -24,7 +24,7 @@ pub fn prepare(
     let path = ["steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"]
         .map(|rel| steam_dir.join(rel))
         .into_iter()
-        .find(|p| p.exists())
+        .find(|p| p.is_file())
         .unwrap_or_else(|| steam_dir.join("config/libraryfolders.vdf"));
     let Some((original, mut tree)) = read_tree(&path)? else {
         log("libraryfolders.vdf is missing");
