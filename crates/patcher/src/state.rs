@@ -103,8 +103,6 @@ pub struct Shortcut {
     #[serde(default)]
     pub overlay: Option<bool>,
     #[serde(default)]
-    pub hidden: Option<bool>,
-    #[serde(default)]
     pub compat_tool: Option<CompatTool>,
     #[serde(default)]
     pub artwork: Artwork,
@@ -188,7 +186,7 @@ mod tests {
         },
         "shortcuts": {
             "4132570534": {"name": "probe", "exe": "/opt/probe/run", "dir": "/opt/probe", "vr": true,
-                           "overlay": false, "hidden": true, "icon": "/nix/store/i.png",
+                           "overlay": false, "icon": "/nix/store/i.png",
                            "compatTool": "proton_9", "artwork": {"hero": "/nix/store/h.jpg"}}
         }
     }"#;
@@ -214,7 +212,7 @@ mod tests {
         assert!(app.library_icon);
         assert!(!state.apps[&105600].library_icon);
         let shortcut = &state.shortcuts[&4132570534];
-        assert_eq!(shortcut.hidden, Some(true));
+        assert_eq!(shortcut.overlay, Some(false));
         assert_eq!(shortcut.artwork.hero.as_deref(), Some("/nix/store/h.jpg"));
         let ids: Vec<u32> = state.compat_tools().iter().map(|(id, _)| *id).collect();
         assert_eq!(ids, vec![0, 620, 4132570534]);
