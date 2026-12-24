@@ -28,6 +28,8 @@ let
   nameTargetSlug = slugify config.name;
   slugFromName = options.slug.highestPrio == (lib.mkOptionDefault null).priority;
   libraryIconName = "steam-config-nix-${config.appKey}";
+  # a store path string stays a string, as getExe takes only a derivation
+  drv = types.addCheck types.package lib.isDerivation;
   appPath = "programs.steam-config.${if isSteam then "apps" else "nonSteamApps"}.${name}";
 
   hasOptions =
@@ -175,7 +177,7 @@ in
     };
 
     wrappers = lib.mkOption {
-      type = types.listOf (types.coercedTo types.package lib.getExe types.str);
+      type = types.listOf (types.coercedTo drv lib.getExe types.str);
       default = [ ];
       example = lib.literalExpression ''
         [
@@ -485,7 +487,7 @@ in
     };
 
     target = lib.mkOption {
-      type = with types; coercedTo package lib.getExe (either path str);
+      type = with types; coercedTo drv lib.getExe (either path str);
       example = lib.literalExpression "pkgs.vintagestory";
       description = "The executable Steam launches, as a package or an absolute path.";
     };
