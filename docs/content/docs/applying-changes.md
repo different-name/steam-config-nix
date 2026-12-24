@@ -1,44 +1,74 @@
 ---
-title: How changes are applied
+title: Apply changes while Steam is running
 weight: 3
 ---
 
-Steam holds its configuration files open while it runs and rewrites them from
-memory when it exits, so anything written while Steam is running is discarded
-the moment you close it.
+A rebuild changes two kinds of setting, and only Steam's own settings have to
+wait for Steam.
 
-## What has to wait for Steam to close
+## Launch options apply at the next launch
 
-Settings that live in Steam's own files (compatibility tools, shortcuts for
-non-Steam apps, betas, languages and the other per-app settings, library folders
-and the client settings) are written by a user service that runs at activation.
-When Steam is running and something has to change, it waits by default.
+`env`, `args`, `wrappers`, `preHook`, `files` and the other options the launch
+step reads take effect the next time the game starts through Steam. Steam can
+stay open. See [How launch options work]({{< relref "/docs/launch-options" >}}).
 
-Launch options never reach those files. Each app's `env`, `args`, `wrappers`,
-`files` and the rest go into a launch spec the launch step reads at the next
-game launch. See [How launch options
-work]({{< relref "/docs/launch-options" >}}).
+## Steam's own settings wait for Steam to close
 
-## Choosing what happens
+Steam rewrites its configuration files from memory when it exits, so these are
+written only while Steam is closed: compatibility tools, non-Steam shortcuts,
+per-app settings such as `betaBranch` and `language`, `libraryFolders`, and
+client settings such as `desktopUiScale`. A user service,
+`steam-config-patcher.service`, writes them at every activation.
 
-`onSteamRunning` decides what the service does when it needs to write and Steam
-is in the way:
+`onSteamRunning` sets what the service does when one of them changed and Steam
+is running:
 
-- `"wait"` (default): wait for Steam to exit, then apply
-- `"close"`: close Steam and apply, waiting for any running game to exit first
-- `"force-close"`: close Steam and apply immediately, even mid-game
-- `"skip"`: skip writing, the changes apply on the next activation
+```nix {filename="configuration.nix"}
+{
+  programs.steam-config.onSteamRunning = "close";
+}
+```
 
-## Game files are applied at launch
+- `"wait"`, the default: wait for Steam to exit, then write
+- `"close"`: wait for a running game to exit, then close Steam and write
+- `"force-close"`: close Steam and write at once, closing a running game with it
+- `"skip"`: write nothing and send a notification. The next activation with
+  Steam closed writes them
 
-Everything under `files` is applied by the launch step, every time the app
-starts. A rebuild does not touch a game's directory, so `onSteamRunning` does
-not govern it, and a game that is not launched through Steam gets none of it.
+Under Home Manager the option is the same, in `home.nix`. Steam is not started
+again after `"close"` or `"force-close"`.
 
-## What waits for the game
+## Troubleshooting
 
-- A game that has never been launched has no Proton prefix, so its
-  `files.prefix` entries and winetricks verbs wait until it has been launched
-  once.
-- A `writeKeys` entry waits for the game to generate its target file, unless you
-  set `createIfMissing`.
+### A rebuild did not change Steam's settings
+
+The service is waiting for Steam to exit:
+
+```console
+$ journalctl --user -u steam-config-patcher.service -b
+steam-config-nix: Steam is running, waiting for it to exit
+```
+
+Close Steam and the settings are written. With `onSteamRunning = "close"` the
+service closes Steam itself.
+
+With `"skip"` the log reads `Steam is running, its settings are applied on the
+next activation after it is closed`. Close Steam and rebuild again.
+
+### A game closed during a rebuild
+
+`"force-close"` closes Steam with the game still running, and the game exits
+with it. `"close"` waits for the game to exit first.
+
+### A removed option is still applied
+
+Removing an option restores the value the setting had before the module first
+set it. If Steam changed that setting in the meantime, Steam's value stays.
+Launch options you remove are gone at the next launch.
+
+### File changes do not show up
+
+`files` entries are applied by the launch step each time the game starts through
+Steam, not at rebuild. `files.prefix` entries and winetricks verbs wait for the
+game's Proton prefix, which Proton creates at the first launch, so they apply
+from the second launch on.

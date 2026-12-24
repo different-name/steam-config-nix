@@ -388,8 +388,11 @@ let
       blocksIn =
         page:
         let
-          # a bare fence excludes the {eval=false} blocks
-          after = lib.drop 1 (lib.splitString "```nix\n" (lib.readFile page));
+          # a fence labelled with its file is still evaluated, an {eval=false} one is not
+          text = lib.concatMapStrings (part: if lib.isList part then "```nix\n" else part) (
+            builtins.split "```nix \\{filename=\"[^\"]*\"}\n" (lib.readFile page)
+          );
+          after = lib.drop 1 (lib.splitString "```nix\n" text);
           relative = lib.removePrefix "${toString ../docs/content}/" (toString page);
         in
         lib.imap0 (index: chunk: {
