@@ -20,7 +20,12 @@ pub fn prepare(
     steam_dir: &Path,
     record: &Record,
 ) -> Result<Option<Outcome>, String> {
-    let path = steam_dir.join("config/libraryfolders.vdf");
+    // steam reads the steamapps copy and rewrites the config one from it at start
+    let path = ["steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"]
+        .map(|rel| steam_dir.join(rel))
+        .into_iter()
+        .find(|p| p.exists())
+        .unwrap_or_else(|| steam_dir.join("config/libraryfolders.vdf"));
     let Some((original, mut tree)) = read_tree(&path)? else {
         log("libraryfolders.vdf is missing");
         return Ok(None);
@@ -119,6 +124,24 @@ mod tests {
                 "\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t\t\"contentid\"\t\t\"1\"\n\t}}\n}}\n",
                 steam.display()
             ),
+        );
+    }
+
+    #[test]
+    fn writes_the_steamapps_copy_when_both_exist() {
+        let steam = temp("libraryfolders-both");
+        seed(&steam);
+        let config = fs::read_to_string(steam.join("config/libraryfolders.vdf")).unwrap();
+        write(&steam.join("steamapps/libraryfolders.vdf"), &config);
+        let lib = steam.join("lib2");
+        let extra = format!(r#""libraryFolders": ["{}"]"#, lib.display());
+        let mut record = Record::default();
+        assert!(apply(&steam, &extra, &mut record));
+        let steamapps = fs::read_to_string(steam.join("steamapps/libraryfolders.vdf")).unwrap();
+        assert!(steamapps.contains(&lib.display().to_string()));
+        assert_eq!(
+            fs::read_to_string(steam.join("config/libraryfolders.vdf")).unwrap(),
+            config
         );
     }
 
