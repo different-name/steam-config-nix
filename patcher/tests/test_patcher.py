@@ -141,7 +141,9 @@ def make_cfg(
     )
 
 
-def non_steam_app(name="Game", target="/games/some game/start", start_in="", icon=""):
+def non_steam_app(
+    name="Game", target="/games/some game/start", start_in="", icon="", allow_overlay=True
+):
     return NonSteamAppConfig(
         name=name,
         target=target,
@@ -150,7 +152,7 @@ def non_steam_app(name="Game", target="/games/some game/start", start_in="", ico
         launch_options="",
         is_hidden=False,
         allow_desktop_config=True,
-        allow_overlay=True,
+        allow_overlay=allow_overlay,
         in_vr_library=False,
     )
 
@@ -323,6 +325,11 @@ def test_desired_manifest_reflects_config(tmp_path):
                 key_path=APPS_PATH + ("620", "LaunchOptions"),
                 expected="wrapper %command%",
             ),
+            ManagedKey(
+                file="localconfig",
+                key_path=("UserLocalConfigStore", "apps", "555", "OverlayAppEnable"),
+                expected="1",
+            ),
         ],
         shortcuts=[555],
     )
@@ -414,6 +421,50 @@ def test_file_ops_reverted_on_next_run(fake_steam, tmp_path):
 
     assert not (install / "Mods").exists()
     assert load_files_manifest(steam_dir).files == []
+
+
+@pytest.mark.parametrize(
+    "app_id,signed_id", [(2147483648, "-2147483648"), (4294967295, "-1")]
+)
+@pytest.mark.parametrize("existing", [False, True])
+def test_non_steam_overlay_written_and_cleaned_up(
+    fake_steam, tmp_path, app_id, signed_id, existing
+):
+    steam_dir = make_steam_dir(tmp_path)
+    localconfig_vdf = steam_dir / "userdata" / str(USER_ID) / "config" / "localconfig.vdf"
+    shortcuts_path = localconfig_vdf.with_name("shortcuts.vdf")
+    if existing:
+        shortcuts_path.write_bytes(
+            binary.dumps({"shortcuts": {"0": {"appid": app_id, "AllowOverlay": 1}}})
+        )
+    key_path = ("UserLocalConfigStore", "apps", signed_id, "OverlayAppEnable")
+    other_path = ("UserLocalConfigStore", "apps", "570", "OverlayAppEnable")
+    root = text.loads(LOCALCONFIG_VDF)
+    root.find("UserLocalConfigStore").set_path(other_path[1:], "0")
+    if existing:
+        root.find("UserLocalConfigStore").set_path(key_path[1:], "1")
+    localconfig_vdf.write_text(text.dumps(root), encoding="utf-8")
+
+    for enabled in (False, True):
+        cfg = make_cfg(
+            steam_dir, non_steam_apps={app_id: non_steam_app(allow_overlay=enabled)}
+        )
+        patch_config_files(cfg)
+        assert find_values(localconfig_vdf, key_path) == [str(int(enabled))]
+        assert find_values(localconfig_vdf, other_path) == ["0"]
+        assert find_values(
+            localconfig_vdf,
+            ("UserLocalConfigStore", "apps", str(app_id), "OverlayAppEnable"),
+        ) == []
+        assert read_shortcuts(steam_dir)["shortcuts"]["0"]["appid"] == app_id
+        before = localconfig_vdf.read_bytes()
+        patch_config_files(cfg)
+        assert localconfig_vdf.read_bytes() == before
+
+    patch_config_files(make_cfg(steam_dir))
+    assert find_values(localconfig_vdf, key_path) == []
+    assert find_values(localconfig_vdf, other_path) == ["0"]
+
 
 def test_display_rates_as_bits_written_and_cleaned_up(fake_steam, tmp_path):
     steam_dir = make_steam_dir(tmp_path)
