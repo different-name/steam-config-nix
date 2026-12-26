@@ -211,6 +211,16 @@ def localconfig_vdf_state(
             )
         )
 
+    for app_id, app in user_config.non_steam_apps.items():
+        # Steam stores non-Steam app IDs as signed 32-bit integers here.
+        signed_id = struct.unpack("<i", struct.pack("<I", app_id))[0]
+        key_path = ("UserLocalConfigStore", "apps", str(signed_id), "OverlayAppEnable")
+        value = "1" if app.allow_overlay else "0"
+        leaves[key_path] = value
+        managed_keys.append(
+            ManagedKey(file=LOCALCONFIG_FILE, key_path=key_path, expected=value)
+        )
+
     if cfg.display_rates_as_bits is not None:
         leaves[DISPLAY_RATES_AS_BITS_PATH] = (
             "1" if cfg.display_rates_as_bits else "0"
