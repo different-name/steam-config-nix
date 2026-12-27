@@ -17,7 +17,7 @@ rec {
         elif [ -f ${lib.escapeShellArg "${base}/bin/compatibilitytool.vdf"} ]; then
           ln -s ${lib.escapeShellArg "${base}/bin"} "$out"
         else
-          echo "steam-config-nix: no compatibilitytool.vdf found in ${base} or ${base}/bin" >&2
+          echo "steam-config-nix: compatibilitytool.vdf not found in ${base} or ${base}/bin" >&2
           exit 1
         fi
       '';

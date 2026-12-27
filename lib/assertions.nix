@@ -24,14 +24,14 @@ in
 [
   {
     assertion = duplicateIds == [ ];
-    message = "programs.steam-config: app ID used more than once across apps and nonSteamApps: ${lib.concatStringsSep ", " duplicateIds}";
+    message = "programs.steam-config: app IDs must be unique, set a different `id` or `seed`: ${lib.concatStringsSep ", " duplicateIds}";
   }
   {
     assertion = duplicateKeys == [ ];
-    message = "programs.steam-config: more than one app has the key ${lib.concatStringsSep ", " duplicateKeys}. A Steam app's key is its ID and a non-Steam app's is its attribute name lowercased with `-` for anything outside a-z0-9, so a non-Steam name that only differs outside a-z0-9 or equals a Steam app ID needs a different name.";
+    message = "programs.steam-config: a non-Steam app's `slug` must be unique and not match a Steam app's ID: ${lib.concatStringsSep ", " duplicateKeys}";
   }
   {
     assertion = duplicateTargets == [ ];
-    message = "programs.steam-config: systemd target name used more than once: ${lib.concatStringsSep ", " duplicateTargets}";
+    message = "programs.steam-config: `systemd.target.name` must be unique across apps with `systemd.enable`: ${lib.concatStringsSep ", " duplicateTargets}";
   }
 ]

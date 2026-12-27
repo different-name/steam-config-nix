@@ -824,15 +824,17 @@ in
   patcher-vm = import ./patcher-vm.nix { inherit self pkgs system; };
 
   files-assertions = pkgs.runCommand "files-assertions" { } (
-    assert expectMessage "`Saves/x.txt` is served by `overlay` but `Saves` is in `passthrough`";
-    assert expectMessage "`Saves/y` is in `hide` but `Saves` is in `passthrough`";
-    assert expectMessage "`a.cfg` is declared under both `overlay` and `writeDefault`";
-    assert expectMessage "`../escape` must be a relative path inside the game";
-    assert expectMessage "`ro/k.ini` is written under `ro`, which is `readOnly`";
-    assert expectMessage "`overlay.nosource` needs exactly one of `source` or `text`";
     assert expectMessage
-      "`overlay.\".\"` serves the whole game, so it needs a directory `source`, not `text`";
-    assert expectMessage "`overlay.\"./\"` serves the whole game and cannot be `readOnly`";
+      "the overlay target `Saves/x.txt` cannot be inside the passthrough directory `Saves`";
+    assert expectMessage "the hidden path `Saves/y` cannot be inside the passthrough directory `Saves`";
+    assert expectMessage
+      "the path `a.cfg` cannot be used in both `overlay` and `writeDefault` simultaneously";
+    assert expectMessage "`../escape` must be inside the game";
+    assert expectMessage "the written path `ro/k.ini` cannot be inside the read-only overlay `ro`";
+    assert expectMessage "`overlay.nosource` must set exactly one of `source` or `text`";
+    assert expectMessage
+      "`overlay.\".\"` is the game root, which is a directory, so it cannot use `text`";
+    assert expectMessage "`overlay.\"./\"` is the game root, which cannot be `readOnly`";
     assert expectMessage "The option definition `place' in";
     assert expectMessage "`writeDefault` for `\"seed\"`.";
     assert expectMessage "The option definition `isHidden' in";
@@ -840,10 +842,10 @@ in
     assert expectMessage
       "no longer has any effect; please remove it.\nSteam ignores a shortcut's hidden flag.";
     assert expectMessage "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`";
-    assert expectMessage "`env.WINEDLLOVERRIDES` is replaced by `dllOverrides`";
-    assert expectMessage "more than one app has the key 620.";
+    assert expectMessage "`env.WINEDLLOVERRIDES` and `dllOverrides` cannot both be set";
+    assert expectMessage "a non-Steam app's `slug` must be unique and not match a Steam app's ID: 620";
     assert expectMessage
-      "programs.steam-config.nonSteamApps.!!!: an attribute name needs at least one letter or digit in a-z0-9.";
+      "programs.steam-config.nonSteamApps.!!!: `slug` must be set, since the attribute name has no ASCII letter or digit";
     assert expectMessage "The option definition `programs.steam-config.package' in";
     assert expectMessage
       "Use `programs.steam-config.packages.patcher` and `programs.steam-config.packages.launch` instead.";
@@ -862,8 +864,12 @@ in
     assert lib.any (
       p: lib.hasInfix "steam-config-nix-bang" (p.name or "")
     ) slugSet.environment.systemPackages;
-    assert lib.any (lib.hasInfix "more than one app has the key same.") (failedIn slugDuplicate);
-    assert lib.any (lib.hasInfix "more than one app has the key 620.") (failedIn slugSteamClash);
+    assert lib.any (lib.hasInfix "must be unique and not match a Steam app's ID: same") (
+      failedIn slugDuplicate
+    );
+    assert lib.any (lib.hasInfix "must be unique and not match a Steam app's ID: 620") (
+      failedIn slugSteamClash
+    );
     assert slugRejected "Bad Slug";
     assert slugRejected "a--b";
     assert slugRejected "-a";
@@ -940,7 +946,9 @@ in
         "steam-config-nix-skyrim.desktop"
       ]
     ) "desktop entries are named by key: ${toString (desktopNames desktopEval)}";
-    assert lib.any (lib.hasInfix "more than one app has the key 620.") (failedIn slugSteamClash);
+    assert lib.any (lib.hasInfix "must be unique and not match a Steam app's ID: 620") (
+      failedIn slugSteamClash
+    );
     "touch $out"
   );
 

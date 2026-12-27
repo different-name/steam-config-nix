@@ -63,7 +63,7 @@ let
     else
       toString value;
   sharedTargetUnit = {
-    Description = "A Steam app is running";
+    Description = "steam-config-nix app is running";
     Documentation = docsUrl;
     StopWhenUnneeded = "yes";
     RefuseManualStart = "yes";
@@ -92,7 +92,7 @@ in
     lib.mkMerge [
       (lib.optionalAttrs isNixos {
         systemd.user.services.steam-config-patcher = {
-          description = "Steam configuration patcher";
+          description = "steam-config-nix patcher";
           wantedBy = [ "default.target" ];
           restartTriggers = [ stateJson ];
           serviceConfig = {
@@ -126,7 +126,7 @@ in
       (lib.optionalAttrs (!isNixos) {
         systemd.user.services.steam-config-patcher = lib.mkIf (!layered) {
           Unit = {
-            Description = "Steam configuration patcher";
+            Description = "steam-config-nix patcher";
             X-Restart-Triggers = [ "${stateJson}" ];
           };
           Service = {

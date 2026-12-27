@@ -182,7 +182,7 @@ let
           lib.concatMap (
             b:
             lib.optionals (a < b) (
-              map (t: "`${t}` is declared under both `${a}` and `${b}`. A path can only be in one.") (
+              map (t: "the path `${t}` cannot be used in both `${a}` and `${b}` simultaneously") (
                 lib.intersectLists families.${a} families.${b}
               )
             )
@@ -190,17 +190,16 @@ let
         ) (lib.attrNames families);
         shadowed = lib.concatMap (
           dir:
-          map (
-            t:
-            "`${t}` is served by `overlay` but `${dir}` is in `passthrough`, so the game would see the real directory instead. Drop one."
-          ) (lib.filter (t: within t dir) overlayTargets)
-          ++ map (
-            t: "`${t}` is in `hide` but `${dir}` is in `passthrough`, so the game would still see it. Drop one."
-          ) (lib.filter (t: within t dir) hideTargets)
+          map (t: "the overlay target `${t}` cannot be inside the passthrough directory `${dir}`") (
+            lib.filter (t: within t dir) overlayTargets
+          )
+          ++ map (t: "the hidden path `${t}` cannot be inside the passthrough directory `${dir}`") (
+            lib.filter (t: within t dir) hideTargets
+          )
         ) passthroughDirs;
         unwritable = lib.concatMap (
           dir:
-          map (t: "`${t}` is written under `${dir}`, which is `readOnly`.") (
+          map (t: "the written path `${t}` cannot be inside the read-only overlay `${dir}`") (
             lib.filter (t: within t dir && t != dir) (writeDefaultTargets ++ writeKeysTargets)
           )
         ) readOnlyDirs;
@@ -208,7 +207,7 @@ let
           lib.concatMap
             (
               family:
-              map (e: "`${family}.${e.target}` needs exactly one of `source` or `text`.") (
+              map (e: "`${family}.${e.target}` must set exactly one of `source` or `text`") (
                 lib.filter (e: (e.source == null) == (e.text == null)) (entries family)
               )
             )
@@ -221,11 +220,11 @@ let
           e:
           lib.optional (
             e.text != null
-          ) "`overlay.\"${e.target}\"` serves the whole ${loc}, so it needs a directory `source`, not `text`."
-          ++ lib.optional e.readOnly "`overlay.\"${e.target}\"` serves the whole ${loc} and cannot be `readOnly`."
+          ) "`overlay.\"${e.target}\"` is the ${loc} root, which is a directory, so it cannot use `text`"
+          ++ lib.optional e.readOnly "`overlay.\"${e.target}\"` is the ${loc} root, which cannot be `readOnly`"
         ) rootEntries;
         messages =
-          map (t: "`${t}` must be a relative path inside the ${loc}.") (
+          map (t: "`${t}` must be inside the ${loc}") (
             lib.filter outside overlayTargets
             ++ lib.filter unsafe (hideTargets ++ passthroughDirs ++ writeDefaultTargets ++ writeKeysTargets)
           )
