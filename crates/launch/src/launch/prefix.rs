@@ -11,7 +11,9 @@ impl Refused {
             Refused::ParentMissing(parent) => {
                 format!("{app} was not launched, prefixPath parent {parent} does not exist")
             }
-            Refused::Create(err) => err.clone(),
+            Refused::Create(err) => {
+                format!("{app} was not launched, could not create the prefixPath {err}")
+            }
         }
     }
 
@@ -20,7 +22,9 @@ impl Refused {
             Refused::ParentMissing(parent) => {
                 format!("{app} was not launched, prefixPath parent {parent} does not exist")
             }
-            Refused::Create(err) => err.clone(),
+            Refused::Create(err) => {
+                format!("{app} was not launched, could not create the prefixPath {err}")
+            }
         }
     }
 }
