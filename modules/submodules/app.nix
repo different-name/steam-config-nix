@@ -6,6 +6,7 @@
 {
   name,
   config,
+  options,
   kind,
   steamConfig,
   ...
@@ -23,6 +24,8 @@ let
     ;
 
   displayName = if config.name == name then name else "${config.name} (${name})";
+  nameSlug = slugify name;
+  slugFromName = options.slug.highestPrio == (lib.mkOptionDefault null).priority;
   libraryIconName = "steam-config-nix-${config.appKey}";
   appPath = "programs.steam-config.${if isSteam then "apps" else "nonSteamApps"}.${name}";
 
@@ -343,7 +346,13 @@ in
 
     key = lib.mkOption {
       type = types.str;
-      default = slugify name;
+      default =
+        if isSteam then
+          nameSlug
+        else if slugFromName && nameSlug == "" then
+          ""
+        else
+          config.slug;
       readOnly = true;
       internal = true;
       visible = false;
@@ -461,6 +470,14 @@ in
     };
   }
   // lib.optionalAttrs (!isSteam) {
+    slug = lib.mkOption {
+      type = types.strMatching "[a-z0-9]+(-[a-z0-9]+)*";
+      default = nameSlug;
+      defaultText = lib.literalMD "the attribute name lowercased, with each run of characters outside a-z0-9 turned into one `-` and leading and trailing `-` dropped";
+      example = "vintage-story";
+      description = "Name used for the app's data directory, desktop entry file and store paths, and to find it with `steam-config-launch show`. Changing it moves the app to a new, empty data directory. The shortcut ID comes from `seed`, so it does not change.";
+    };
+
     target = lib.mkOption {
       type = with types; coercedTo package lib.getExe (either path str);
       example = lib.literalExpression "pkgs.vintagestory";

@@ -263,7 +263,7 @@ let
               }
             '';
             description = ''
-              Files and directories the game sees at the given paths, served for the session. The real files are not changed, and a missing parent directory is created. Anything the game writes in a directory holding a served path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its attribute name lowercased with `-` for anything outside `a-z0-9`. A served file at the top level redirects every write in the ${loc}.
+              Files and directories the game sees at the given paths, served for the session. The real files are not changed, and a missing parent directory is created. Anything the game writes in a directory holding a served path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its `slug`. A served file at the top level redirects every write in the ${loc}.
             '';
           };
           hide = lib.mkOption {
@@ -271,7 +271,7 @@ let
             default = [ ];
             example = [ "movies/intro.bik" ];
             description = ''
-              Paths the game does not see. The real files stay. Anything the game writes in a directory holding a hidden path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its attribute name lowercased with `-` for anything outside `a-z0-9`.
+              Paths the game does not see. The real files stay. Anything the game writes in a directory holding a hidden path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its `slug`.
             '';
           };
           passthrough = lib.mkOption {
@@ -306,7 +306,7 @@ let
               }
             '';
             description = ''
-              Keys set in files the game owns, before every launch, where the game sees them. Other keys are kept. A copy of each file as it was before the first write is kept under `$XDG_DATA_HOME/steam-config-nix/apps/<app>/originals/${loc}`, where `<app>` is the app ID, or for a non-Steam app its attribute name lowercased with `-` for anything outside `a-z0-9`. Removing an entry leaves the keys in place.
+              Keys set in files the game owns, before every launch, where the game sees them. Other keys are kept. A copy of each file as it was before the first write is kept under `$XDG_DATA_HOME/steam-config-nix/apps/<app>/originals/${loc}`, where `<app>` is the app ID, or for a non-Steam app its `slug`. Removing an entry leaves the keys in place.
             '';
           };
           place = removedOption;

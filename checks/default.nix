@@ -379,6 +379,59 @@ let
   expectMessage =
     needle:
     lib.assertMsg (lib.any (m: lib.hasInfix needle m) badMessages) "missing assertion: ${needle}";
+  slugEval =
+    apps:
+    nixos [
+      {
+        programs.steam-config = {
+          enable = true;
+          desktopEntries.enable = true;
+          nonSteamApps = apps;
+        };
+      }
+    ];
+  failedIn = config: map (a: a.message) (lib.filter (a: !a.assertion) config.assertions);
+  slugSet = slugEval {
+    "!!!" = {
+      target = "/opt/c";
+      slug = "bang";
+      env.SCN = "1";
+      files.prefix.overlay."x.cfg".text = "x";
+    };
+  };
+  slugApp = slugSet.programs.steam-config.nonSteamApps."!!!";
+  slugDuplicate = slugEval {
+    a = {
+      target = "/opt/a";
+      slug = "same";
+    };
+    b = {
+      target = "/opt/b";
+      slug = "same";
+    };
+  };
+  slugSteamClash = nixos [
+    {
+      programs.steam-config = {
+        enable = true;
+        apps."620".overlay = false;
+        nonSteamApps.x = {
+          target = "/opt/x";
+          slug = "620";
+        };
+      };
+    }
+  ];
+  slugRejected =
+    slug:
+    !(builtins.tryEval
+      (slugEval {
+        x = {
+          target = "/opt/x";
+          inherit slug;
+        };
+      }).programs.steam-config.nonSteamApps.x.slug
+    ).success;
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -716,6 +769,28 @@ in
     assert expectMessage "more than one app has the key 620.";
     assert expectMessage "needs at least one letter or digit in a-z0-9: !!!";
     assert expectMessage "`package` was split into `packages.patcher` and `packages.launch`";
+    "touch $out"
+  );
+
+  slug = pkgs.runCommand "slug" { } (
+    assert cfg.nonSteamApps."Vintage Story".slug == "vintage-story";
+    assert cfg.nonSteamApps."Vintage Story".appKey == "vintage-story";
+    assert failedIn slugSet == [ ];
+    assert slugApp.appKey == "bang";
+    assert slugApp.launchSpec.key == "bang";
+    assert lib.hasInfix "steam-config-nix-files-bang.json" "${slugApp.filesSpec}";
+    assert lib.hasInfix "steam-config-nix-files-bang-prefix" "${slugApp.files.prefix.spec.layer}";
+    assert slugApp.id == (import ../lib/shortcut-id.nix { inherit lib; }).seedToId "!!!";
+    assert lib.any (
+      p: lib.hasInfix "steam-config-nix-bang" (p.name or "")
+    ) slugSet.environment.systemPackages;
+    assert lib.any (lib.hasInfix "more than one app has the key same.") (failedIn slugDuplicate);
+    assert lib.any (lib.hasInfix "more than one app has the key 620.") (failedIn slugSteamClash);
+    assert slugRejected "Bad Slug";
+    assert slugRejected "a--b";
+    assert slugRejected "-a";
+    assert slugRejected "";
+    assert !(slugRejected "a-b2");
     "touch $out"
   );
 
