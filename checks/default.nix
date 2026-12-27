@@ -424,6 +424,18 @@ let
       };
     }
   ];
+  steamIdClash = nixos [
+    {
+      programs.steam-config = {
+        enable = true;
+        apps."620".overlay = false;
+        apps.portal = {
+          id = 620;
+          overlay = true;
+        };
+      };
+    }
+  ];
   slugRejected =
     slug:
     !(builtins.tryEval
@@ -870,6 +882,9 @@ in
     assert lib.any (lib.hasInfix "must be unique and not match a Steam app's ID: 620") (
       failedIn slugSteamClash
     );
+    assert
+      failedIn steamIdClash
+      == [ "programs.steam-config: app IDs must be unique, set a different `id` or `seed`: 620" ];
     assert slugRejected "Bad Slug";
     assert slugRejected "a--b";
     assert slugRejected "-a";

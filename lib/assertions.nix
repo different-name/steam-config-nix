@@ -16,7 +16,10 @@ let
     );
 
   duplicateIds = duplicates (map (app: toString app.id) allApps);
-  duplicateKeys = duplicates (map (app: app.appKey) keyedApps);
+  nonSteamKeys = map (app: app.appKey) (lib.attrValues enabledNonSteamApps);
+  duplicateKeys = lib.filter (k: lib.elem k nonSteamKeys) (
+    duplicates (map (app: app.appKey) keyedApps)
+  );
   duplicateTargets = duplicates (
     map (app: app.systemd.target.name) (lib.filter (app: app.systemd.enable) keyedApps)
   );
