@@ -137,7 +137,7 @@ in
         };
         home.activation.steam-config-nix-patcher = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
           if ${systemctl} --user show --property=Version >/dev/null 2>&1; then
-            run ${startPatcher} || warnEcho "steam-config-patcher.service could not be started, it runs at the next login"
+            run ${startPatcher} || true
           fi
         '';
 
