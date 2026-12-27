@@ -54,6 +54,7 @@ let
   launchSpec = {
     version = 1;
     key = config.appKey;
+    attrName = name;
     appId = config.id;
     kind = if isSteam then "steam" else "nonSteam";
     name = displayName;
