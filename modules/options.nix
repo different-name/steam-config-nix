@@ -26,23 +26,9 @@ let
     allApps
     ;
 
-  removedOption = lib.mkOption {
-    type = types.unspecified;
-    default = null;
-    visible = false;
-  };
-  renamed = lib.concatLists [
-    (lib.optional (
-      config.programs.steam.config != null
-    ) "programs.steam.config was renamed to programs.steam-config.")
-    (lib.optional (
-      cfg.package != null
-    ) "programs.steam-config: `package` was split into `packages.patcher` and `packages.launch`.")
-  ];
-
   envLib = import ../lib/env.nix { inherit lib; };
-  appModule = lib.modules.importApply ./submodules/app.nix { inherit lib pkgs removedOption; };
-  filesModule = lib.modules.importApply ./submodules/files.nix { inherit lib pkgs removedOption; };
+  appModule = lib.modules.importApply ./submodules/app.nix { inherit lib pkgs; };
+  filesModule = lib.modules.importApply ./submodules/files.nix { inherit lib pkgs; };
 
   mkApps =
     kind:
@@ -60,12 +46,15 @@ let
     );
 in
 {
-  options.programs.steam.config = removedOption;
+  imports = [
+    (lib.mkRemovedOptionModule [ "programs" "steam" "config" ] "Use `programs.steam-config` instead.")
+    (lib.mkRemovedOptionModule [ "programs" "steam-config" "package" ]
+      "Use `programs.steam-config.packages.patcher` and `programs.steam-config.packages.launch` instead."
+    )
+  ];
 
   options.programs.steam-config = {
     enable = lib.mkEnableOption "declarative Steam configuration";
-
-    package = removedOption;
 
     onSteamRunning = lib.mkOption {
       type = types.enum [
@@ -214,13 +203,6 @@ in
   };
 
   config = lib.mkMerge [
-    {
-      assertions = map (m: {
-        assertion = false;
-        message = m;
-      }) renamed;
-    }
-
     (lib.mkIf cfg.enable {
       assertions =
         import ../lib/assertions.nix { inherit lib enabledApps enabledNonSteamApps; }

@@ -1,7 +1,6 @@
 {
   lib,
   pkgs,
-  removedOption,
 }:
 {
   name,
@@ -96,6 +95,12 @@ let
   };
 in
 {
+  imports = lib.optionals (!isSteam) [
+    (lib.mkRemovedOptionModule [ "isHidden" ] "Steam ignores a shortcut's hidden flag.")
+    (lib.mkRemovedOptionModule [ "hidden" ] "Steam ignores a shortcut's hidden flag.")
+    (lib.mkRenamedOptionModule [ "allowOverlay" ] [ "overlay" ])
+  ];
+
   options = {
     enable = lib.mkOption {
       type = types.bool;
@@ -514,10 +519,6 @@ in
       example = 2496815253;
       description = "Steam App ID for the shortcut. Set it only to match an ID Steam already assigned.";
     };
-
-    isHidden = removedOption;
-    hidden = removedOption;
-    allowOverlay = removedOption;
   };
 
   config.assertions =
@@ -527,20 +528,9 @@ in
         message = "${appPath}: ${m}";
       })
       (
-        lib.optionals (!isSteam) (
-          lib.concatLists [
-            (lib.optional (
-              config.appKey == ""
-            ) "an attribute name needs at least one letter or digit in a-z0-9.")
-            (lib.optional (config.isHidden != null)
-              "`isHidden` was removed, as Steam ignores a shortcut's hidden flag. Hide it from the library in Steam instead."
-            )
-            (lib.optional (config.hidden != null)
-              "`hidden` was removed, as Steam ignores a shortcut's hidden flag. Hide it from the library in Steam instead."
-            )
-            (lib.optional (config.allowOverlay != null) "`allowOverlay` was renamed to `overlay`.")
-          ]
-        )
+        lib.optional (
+          !isSteam && config.appKey == ""
+        ) "an attribute name needs at least one letter or digit in a-z0-9."
         ++
           lib.optional (config.systemd.enable && config.env ? STEAM_LAUNCH_WRAPPER_SCOPE)
             "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`, which always turns Steam's scope off."
