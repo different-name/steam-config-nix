@@ -50,7 +50,7 @@ pub fn prepare(
         }
         if let Err(e) = fs::create_dir_all(configured) {
             return Err(format!(
-                "could not create the library folder {configured}: {e}, skipping libraryfolders.vdf"
+                "could not create the library folder {configured}: {e}"
             ));
         }
         let mut block = Node::block(&next_index.to_string());

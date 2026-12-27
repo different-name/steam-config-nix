@@ -5,24 +5,14 @@ use steam_config_vdf::text::parse;
 
 pub fn tool_name(dir: &Path) -> Result<String, String> {
     let vdf = dir.join("compatibilitytool.vdf");
-    let text = fs::read_to_string(&vdf)
-        .map_err(|e| format!("could not read {}: {e}, skipping config.vdf", vdf.display()))?;
-    let root = parse(&text).map_err(|e| {
-        format!(
-            "{} is not valid VDF: {e}, skipping config.vdf",
-            vdf.display()
-        )
-    })?;
+    let text =
+        fs::read_to_string(&vdf).map_err(|e| format!("could not read {}: {e}", vdf.display()))?;
+    let root = parse(&text).map_err(|e| format!("{} is not valid VDF: {e}", vdf.display()))?;
     root.find("compatibilitytools")
         .and_then(|t| t.find("compat_tools"))
         .and_then(|tools| tools.children().find(|c| c.children.is_some()))
         .map(|tool| tool.name.clone())
-        .ok_or_else(|| {
-            format!(
-                "{} declares no compatibility tool, skipping config.vdf",
-                vdf.display()
-            )
-        })
+        .ok_or_else(|| format!("{} declares no compatibility tool", vdf.display()))
 }
 
 #[cfg(test)]
