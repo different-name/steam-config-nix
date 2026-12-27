@@ -18,11 +18,14 @@ let
   duplicateKeys = duplicates (map (app: app.appKey) allApps);
   emptyKeys = lib.attrNames (lib.filterAttrs (_: app: app.key == "") enabledNonSteamApps);
   duplicateTargets = duplicates (
-    map (app: app.systemd.target.name) (lib.filter (app: app.systemd.enable) allApps)
+    map (app: app.systemd.target.name) (
+      lib.filter (app: app.systemd.enable && app.systemd.target.name != "") allApps
+    )
   );
-  badTargets = lib.filter (
-    app: app.systemd.enable && lib.match "[a-z0-9-]+" app.systemd.target.name == null
-  ) allApps;
+  emptyTarget = _: app: app.systemd.enable && app.systemd.target.name == "";
+  emptyTargets =
+    lib.attrNames (lib.filterAttrs emptyTarget enabledApps)
+    ++ lib.attrNames (lib.filterAttrs emptyTarget enabledNonSteamApps);
 in
 [
   {
@@ -42,9 +45,7 @@ in
     message = "programs.steam-config: systemd target name used more than once: ${lib.concatStringsSep ", " duplicateTargets}";
   }
   {
-    assertion = badTargets == [ ];
-    message = "programs.steam-config: systemd.target.name must be lowercase letters, digits and dashes: ${
-      lib.concatStringsSep ", " (map (app: app.systemd.target.name) badTargets)
-    }";
+    assertion = emptyTargets == [ ];
+    message = "programs.steam-config: systemd.target.name must be lowercase letters, digits and dashes: ${lib.concatStringsSep ", " emptyTargets}";
   }
 ]

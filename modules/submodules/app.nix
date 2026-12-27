@@ -249,7 +249,7 @@ in
       };
 
       target.name = lib.mkOption {
-        type = types.str;
+        type = types.strMatching "[a-z0-9-]*";
         default = slugify config.name;
         defaultText = lib.literalMD "the app's `name`, lowercased with `-` for anything outside `a-z0-9`";
         description = "The part after `steam-app-` in the target's unit name.";

@@ -432,6 +432,26 @@ let
         };
       }).programs.steam-config.nonSteamApps.x.slug
     ).success;
+  targetEval =
+    app:
+    nixos [
+      {
+        programs.steam-config = {
+          enable = true;
+          apps."620" = app;
+        };
+      }
+    ];
+  targetOf = app: (targetEval app).programs.steam-config.apps."620".systemd.target;
+  emptyTargetMessage = "systemd.target.name must be lowercase letters, digits and dashes: 620";
+  targetRejected =
+    name:
+    !(builtins.tryEval
+      (targetOf {
+        systemd.enable = true;
+        systemd.target.name = name;
+      }).name
+    ).success;
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -791,6 +811,44 @@ in
     assert slugRejected "-a";
     assert slugRejected "";
     assert !(slugRejected "a-b2");
+    "touch $out"
+  );
+
+  systemd-target = pkgs.runCommand "systemd-target" { } (
+    assert
+      (targetOf {
+        name = "Race The Sun";
+        systemd.enable = true;
+      }).name == "race-the-sun";
+    assert lib.elem emptyTargetMessage (
+      map (lib.removePrefix "programs.steam-config: ") (
+        failedIn (targetEval {
+          name = "!!!";
+          systemd.enable = true;
+        })
+      )
+    );
+    assert
+      !lib.any (lib.hasInfix emptyTargetMessage) (
+        failedIn (targetEval {
+          name = "!!!";
+        })
+      );
+    assert
+      failedIn (targetEval {
+        name = "!!!";
+        systemd.enable = true;
+        systemd.target.name = "rts";
+      }) == [ ];
+    assert
+      (targetOf {
+        name = "!!!";
+        systemd.enable = true;
+        systemd.target.name = "rts";
+      }).unitName == "steam-app-rts.target";
+    assert targetRejected "Bad Name";
+    assert targetRejected "a_b";
+    assert !(targetRejected "a-b2");
     "touch $out"
   );
 
