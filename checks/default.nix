@@ -706,7 +706,7 @@ in
 
     export SteamAppId=105600
     expect "$($shell "printf '[%s]' x" 2>err)" "[x][-a][two words]"
-    grep -q 'game was not found, its files are skipped' err
+    grep -q 'game was not found, skipping its files' err
     grep -q 'no systemd user manager is reachable' err
     expect "$($shell -c "printf '[%s]' x" 2>/dev/null)" "[x][-a][two words]"
 

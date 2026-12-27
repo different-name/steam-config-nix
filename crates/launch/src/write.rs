@@ -34,7 +34,10 @@ pub fn apply(location: &Location, name: &str, root: &Path, originals: &Path) -> 
             }
         };
         if existing.is_none() && !entry.create_if_missing {
-            crate::log(format!("{name}/{}: not there yet, skipped", entry.target));
+            crate::log(format!(
+                "{name}/{}: not there yet, skipping it",
+                entry.target
+            ));
             continue;
         }
         let original = originals.join(&entry.target);

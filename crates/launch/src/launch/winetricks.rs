@@ -47,7 +47,7 @@ pub fn decide(w: &Winetricks, input: &Inputs) -> Decision {
         };
         if !Path::new(orig).is_dir() {
             return Decision::SkipLogged(format!(
-                "Steam's prefix {} does not exist, winetricks skipped",
+                "Steam's prefix {} does not exist, skipping winetricks",
                 orig.to_string_lossy()
             ));
         }
@@ -57,7 +57,7 @@ pub fn decide(w: &Winetricks, input: &Inputs) -> Decision {
     };
     let Some(app_id) = input.app_id.filter(|a| !a.is_empty()) else {
         return Decision::SkipLogged(
-            "STEAM_COMPAT_APP_ID is not set, winetricks skipped".to_string(),
+            "STEAM_COMPAT_APP_ID is not set, skipping winetricks".to_string(),
         );
     };
     let want = want(w);

@@ -39,14 +39,14 @@ impl EnvPlan {
         let name = name.into();
         if !valid_name(&name) {
             log(format!(
-                "{source}: {:?} is not a valid variable name, skipped",
+                "{source}: {:?} is not a valid variable name, skipping it",
                 name.to_string_lossy()
             ));
             return;
         }
         if value.as_ref().is_some_and(|v| v.as_bytes().contains(&0)) {
             log(format!(
-                "{source}: the value of {} contains a NUL byte, skipped",
+                "{source}: the value of {} contains a NUL byte, skipping it",
                 name.to_string_lossy()
             ));
             return;

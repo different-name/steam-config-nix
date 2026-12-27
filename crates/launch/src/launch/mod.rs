@@ -150,7 +150,7 @@ fn run_winetricks(spec: &LaunchSpec, plan: &EnvPlan, orig: Option<OsString>) {
         Ok(status) if status.success() => {
             if let Err(e) = std::fs::write(&marker, &want) {
                 log(format!(
-                    "{}: {e}, winetricks verbs will run again on the next launch",
+                    "could not write the winetricks marker {}: {e}, verbs will run again on the next launch",
                     marker.display()
                 ));
             }
@@ -164,7 +164,7 @@ fn run_winetricks(spec: &LaunchSpec, plan: &EnvPlan, orig: Option<OsString>) {
         }
         Err(e) => {
             log(format!(
-                "{}: {e}, winetricks failed",
+                "could not run {}: {e}, winetricks failed",
                 argv[0].to_string_lossy()
             ));
             notify(&format!("winetricks failed for {}", spec.name));

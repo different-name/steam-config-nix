@@ -77,7 +77,7 @@ fn resolve_roots(spec: &Spec) -> BTreeMap<String, PathBuf> {
             Some(root) => {
                 roots.insert(name.clone(), root);
             }
-            None => log(format!("{name} was not found, its files are skipped")),
+            None => log(format!("{name} was not found, skipping its files")),
         }
     }
     roots
