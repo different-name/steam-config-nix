@@ -49,7 +49,7 @@ in
         assertions = [
           {
             assertion = config.programs.steam.enable;
-            message = "programs.steam-config needs `programs.steam.enable = true`.";
+            message = "`programs.steam-config.enable` requires `programs.steam.enable`";
           }
         ];
       }

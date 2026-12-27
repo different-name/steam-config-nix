@@ -409,7 +409,7 @@ in
         if lib.match "[0-9]+" name != null then
           lib.toInt name
         else
-          throw "programs.steam-config.apps.${name} needs `id`, the attribute name is not an app ID";
+          throw "programs.steam-config.apps.${name}: `id` must be set, since the attribute name is not an app ID";
       defaultText = lib.literalMD "the attribute name, when it is an app ID";
       example = 438100;
       description = "The app ID, found in the store page URL.";
@@ -530,12 +530,12 @@ in
       (
         lib.optional (
           !isSteam && config.appKey == ""
-        ) "an attribute name needs at least one letter or digit in a-z0-9."
-        ++
-          lib.optional (config.systemd.enable && config.env ? STEAM_LAUNCH_WRAPPER_SCOPE)
-            "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`, which always turns Steam's scope off."
+        ) "`slug` must be set, since the attribute name has no ASCII letter or digit"
+        ++ lib.optional (
+          config.systemd.enable && config.env ? STEAM_LAUNCH_WRAPPER_SCOPE
+        ) "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`"
         ++ lib.optional (
           config.env ? WINEDLLOVERRIDES && config.dllOverrides != { }
-        ) "`env.WINEDLLOVERRIDES` is replaced by `dllOverrides`, set the overrides there instead."
+        ) "`env.WINEDLLOVERRIDES` and `dllOverrides` cannot both be set"
       );
 }
