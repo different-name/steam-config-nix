@@ -738,6 +738,14 @@ in
         map (e: e.data) (lib.attrValues hm.config.home.activation)
       )
     ) "a standalone Home Manager activation does not look for the NixOS patcher unit";
+    assert lib.assertMsg
+      (
+        let
+          step = hm.config.home.activation.steam-config-nix-patcher.data;
+        in
+        lib.hasInfix "|| true" step && !lib.hasInfix "warnEcho" step
+      )
+      "a failed patcher start leaves systemctl's own error as the only message and does not stop activation";
     assert lib.assertMsg (
       hm.config.systemd.user.targets ? "steam-app-105600"
     ) "an app with systemd.enable gets a target";
