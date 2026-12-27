@@ -352,29 +352,6 @@ let
     extraSpecialArgs.osConfig = eval;
   };
   layeredHome = "${hmLayered.activationPackage}/home-files/.local/share/steam-config-nix";
-  hmLayeredKeys = (import "${home-manager}/lib" { inherit lib; }).homeManagerConfiguration {
-    inherit pkgs;
-    modules = [
-      self.homeModules.default
-      hmUser
-      {
-        programs.steam-config = {
-          enable = true;
-          apps.renamed.id = 105600;
-          apps.jellycar = {
-            id = 1740930;
-            enable = false;
-          };
-          nonSteamApps.vs = {
-            target = "/opt/vs/run";
-            slug = "vintage-story";
-          };
-        };
-      }
-    ];
-    extraSpecialArgs.osConfig = eval;
-  };
-  layeredKeysWarning = lib.findFirst (lib.hasInfix "do not apply") "" hmLayeredKeys.config.warnings;
   hmCfg = hm.config.programs.steam-config;
   hmStateFile = hm.config.home.file.".local/share/steam-config-nix/state.json".source;
   hmExpectedJson = pkgs.writeText "expected-hm-state.json" (
@@ -825,10 +802,9 @@ in
     assert lib.assertMsg (
       !(hmLayered.config.home.file ? ".local/share/steam-config-nix/launch-shell")
     ) "the NixOS launch shell serves a layered Home Manager user";
-    assert lib.assertMsg (lib.any (lib.hasInfix "Vintage Story") hmLayered.config.warnings)
-      "a layered Home Manager user is warned about NixOS apps that no longer apply";
-    assert lib.assertMsg (lib.hasSuffix "do not apply: jellycar, probe." layeredKeysWarning)
-      "the layered warning matches apps by key and lists a NixOS app whose Home Manager counterpart is disabled: ${layeredKeysWarning}";
+    assert lib.assertMsg (
+      !lib.any (lib.hasInfix "programs.steam-config") hmLayered.config.warnings
+    ) "a layered Home Manager user gets no warning about the NixOS apps it replaces";
     assert lib.assertMsg (
       !(hmLayered.config.systemd.user.services ? steam-config-patcher)
     ) "the NixOS patcher unit serves a layered Home Manager user";
