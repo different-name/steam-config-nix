@@ -237,12 +237,19 @@ fn find(dir: &Path, app: &str) -> Option<PathBuf> {
         .collect();
     entries.sort();
     let slug = slugify(app);
-    entries.into_iter().find(|p| {
-        spec::load_app(p)
-            .ok()
-            .flatten()
-            .is_some_and(|s| s.key == app || s.key == slug || s.attr_name.as_deref() == Some(app))
-    })
+    let specs: Vec<(PathBuf, LaunchSpec)> = entries
+        .into_iter()
+        .filter_map(|p| spec::load_app(&p).ok().flatten().map(|s| (p, s)))
+        .collect();
+    specs
+        .iter()
+        .find(|(_, s)| s.key == app || s.key == slug)
+        .or_else(|| {
+            specs
+                .iter()
+                .find(|(_, s)| s.attr_name.as_deref() == Some(app))
+        })
+        .map(|(p, _)| p.clone())
 }
 
 fn usage() -> ! {
@@ -485,6 +492,25 @@ exec chain
         assert_eq!(find(&dir, "portal"), Some(dir.join("620.json")));
         assert_eq!(find(&dir, "nosuch"), None);
         assert_eq!(find(&dir, "440"), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lookup_prefers_key_over_attribute_name() {
+        let dir = temp("show-find-rank");
+        let steam = PORTAL
+            .replace(r#""key": "620""#, r#""key": "1091500""#)
+            .replace(r#""appId": 620"#, r#""appId": 1091500"#)
+            .replace(r#""attrName": "portal""#, r#""attrName": "skyrim""#);
+        let non_steam = PROBE
+            .replace(r#""key": "probe""#, r#""key": "skyrim""#)
+            .replace("4132570534", "3586302112");
+        fs::write(dir.join("1091500.json"), steam).unwrap();
+        fs::write(dir.join("3586302112.json"), non_steam).unwrap();
+        assert_eq!(find(&dir, "skyrim"), Some(dir.join("3586302112.json")));
+        assert_eq!(find(&dir, "1091500"), Some(dir.join("1091500.json")));
+        fs::remove_file(dir.join("3586302112.json")).unwrap();
+        assert_eq!(find(&dir, "skyrim"), Some(dir.join("1091500.json")));
         let _ = fs::remove_dir_all(&dir);
     }
 }
