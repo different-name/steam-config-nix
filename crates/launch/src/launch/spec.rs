@@ -16,6 +16,8 @@ pub enum Kind {
 pub struct LaunchSpec {
     pub version: u32,
     pub key: String,
+    #[serde(default)]
+    pub attr_name: Option<String>,
     pub app_id: u64,
     pub kind: Kind,
     pub name: String,
@@ -150,6 +152,7 @@ pub mod tests {
     pub const PORTAL: &str = r#"{
   "version": 1,
   "key": "620",
+  "attrName": "portal",
   "appId": 620,
   "kind": "steam",
   "name": "Portal 2 (portal)",

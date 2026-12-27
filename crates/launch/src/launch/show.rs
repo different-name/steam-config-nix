@@ -241,7 +241,7 @@ fn find(dir: &Path, app: &str) -> Option<PathBuf> {
         spec::load_app(p)
             .ok()
             .flatten()
-            .is_some_and(|s| s.key == app || s.key == slug)
+            .is_some_and(|s| s.key == app || s.key == slug || s.attr_name.as_deref() == Some(app))
     })
 }
 
@@ -482,6 +482,7 @@ exec chain
         assert!(out.starts_with("probe, non-Steam app 4132570534\n"));
         assert!(out.contains("command line\n  %command% --verbose\n"));
         assert_eq!(find(&dir, "620"), Some(dir.join("620.json")));
+        assert_eq!(find(&dir, "portal"), Some(dir.join("620.json")));
         assert_eq!(find(&dir, "nosuch"), None);
         assert_eq!(find(&dir, "440"), None);
         let _ = fs::remove_dir_all(&dir);
