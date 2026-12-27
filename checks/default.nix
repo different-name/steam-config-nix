@@ -352,6 +352,29 @@ let
     extraSpecialArgs.osConfig = eval;
   };
   layeredHome = "${hmLayered.activationPackage}/home-files/.local/share/steam-config-nix";
+  hmLayeredKeys = (import "${home-manager}/lib" { inherit lib; }).homeManagerConfiguration {
+    inherit pkgs;
+    modules = [
+      self.homeModules.default
+      hmUser
+      {
+        programs.steam-config = {
+          enable = true;
+          apps.renamed.id = 105600;
+          apps.jellycar = {
+            id = 1740930;
+            enable = false;
+          };
+          nonSteamApps.vs = {
+            target = "/opt/vs/run";
+            slug = "vintage-story";
+          };
+        };
+      }
+    ];
+    extraSpecialArgs.osConfig = eval;
+  };
+  layeredKeysWarning = lib.findFirst (lib.hasInfix "do not apply") "" hmLayeredKeys.config.warnings;
   hmCfg = hm.config.programs.steam-config;
   hmStateFile = hm.config.home.file.".local/share/steam-config-nix/state.json".source;
   hmExpectedJson = pkgs.writeText "expected-hm-state.json" (
@@ -443,7 +466,6 @@ let
       }
     ];
   targetOf = app: (targetEval app).programs.steam-config.apps."620".systemd.target;
-  emptyTargetMessage = "systemd.target.name must be lowercase letters, digits and dashes: 620";
   targetRejected =
     name:
     !(builtins.tryEval
@@ -452,6 +474,24 @@ let
         systemd.target.name = name;
       }).name
     ).success;
+  desktopEval = nixos [
+    {
+      programs.steam-config = {
+        enable = true;
+        desktopEntries.enable = true;
+        apps.skyrim.id = 489830;
+        apps."モンハン".id = 582010;
+        nonSteamApps.skyrim.target = "/opt/mo2";
+      };
+    }
+  ];
+  desktopNames =
+    config:
+    lib.sort lib.lessThan (
+      lib.filter (lib.hasPrefix "steam-config-nix-") (
+        map (p: p.name or "") config.environment.systemPackages
+      )
+    );
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -749,6 +789,8 @@ in
     ) "the NixOS launch shell serves a layered Home Manager user";
     assert lib.assertMsg (lib.any (lib.hasInfix "Vintage Story") hmLayered.config.warnings)
       "a layered Home Manager user is warned about NixOS apps that no longer apply";
+    assert lib.assertMsg (lib.hasSuffix "do not apply: jellycar, probe." layeredKeysWarning)
+      "the layered warning matches apps by key and lists a NixOS app whose Home Manager counterpart is disabled: ${layeredKeysWarning}";
     assert lib.assertMsg (
       !(hmLayered.config.systemd.user.services ? steam-config-patcher)
     ) "the NixOS patcher unit serves a layered Home Manager user";
@@ -787,7 +829,8 @@ in
     assert expectMessage "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`";
     assert expectMessage "`env.WINEDLLOVERRIDES` is replaced by `dllOverrides`";
     assert expectMessage "more than one app has the key 620.";
-    assert expectMessage "needs at least one letter or digit in a-z0-9: !!!";
+    assert expectMessage
+      "programs.steam-config.nonSteamApps.!!!: an attribute name needs at least one letter or digit in a-z0-9.";
     assert expectMessage "`package` was split into `packages.patcher` and `packages.launch`";
     "touch $out"
   );
@@ -820,20 +863,24 @@ in
         name = "Race The Sun";
         systemd.enable = true;
       }).name == "race-the-sun";
-    assert lib.elem emptyTargetMessage (
-      map (lib.removePrefix "programs.steam-config: ") (
-        failedIn (targetEval {
-          name = "!!!";
-          systemd.enable = true;
-        })
-      )
-    );
     assert
-      !lib.any (lib.hasInfix emptyTargetMessage) (
-        failedIn (targetEval {
-          name = "!!!";
-        })
-      );
+      (targetOf {
+        name = "!!!";
+        systemd.enable = true;
+      }).name == "620";
+    assert
+      failedIn (targetEval {
+        name = "!!!";
+        systemd.enable = true;
+      }) == [ ];
+    assert
+      (slugEval {
+        "!!!" = {
+          target = "/opt/c";
+          slug = "bang";
+          systemd.enable = true;
+        };
+      }).programs.steam-config.nonSteamApps."!!!".systemd.target.name == "bang";
     assert
       failedIn (targetEval {
         name = "!!!";
@@ -848,7 +895,23 @@ in
       }).unitName == "steam-app-rts.target";
     assert targetRejected "Bad Name";
     assert targetRejected "a_b";
+    assert targetRejected "";
+    assert targetRejected "a--b";
+    assert targetRejected "-a";
     assert !(targetRejected "a-b2");
+    "touch $out"
+  );
+
+  desktop-entries = pkgs.runCommand "desktop-entries" { } (
+    assert lib.assertMsg (failedIn desktopEval == [ ]) "no assertion for distinct keys";
+    assert lib.assertMsg (
+      desktopNames desktopEval == [
+        "steam-config-nix-489830.desktop"
+        "steam-config-nix-582010.desktop"
+        "steam-config-nix-skyrim.desktop"
+      ]
+    ) "desktop entries are named by key: ${toString (desktopNames desktopEval)}";
+    assert lib.any (lib.hasInfix "more than one app has the key 620.") (failedIn slugSteamClash);
     "touch $out"
   );
 

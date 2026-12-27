@@ -25,6 +25,8 @@ let
 
   displayName = if config.name == name then name else "${config.name} (${name})";
   nameSlug = slugify name;
+  slugPattern = "[a-z0-9]+(-[a-z0-9]+)*";
+  nameTargetSlug = slugify config.name;
   slugFromName = options.slug.highestPrio == (lib.mkOptionDefault null).priority;
   libraryIconName = "steam-config-nix-${config.appKey}";
   appPath = "programs.steam-config.${if isSteam then "apps" else "nonSteamApps"}.${name}";
@@ -54,6 +56,7 @@ let
   launchSpec = {
     version = 1;
     key = config.appKey;
+    attrName = name;
     appId = config.id;
     kind = if isSteam then "steam" else "nonSteam";
     name = displayName;
@@ -249,8 +252,8 @@ in
       };
 
       target.name = lib.mkOption {
-        type = types.strMatching "[a-z0-9-]*";
-        default = slugify config.name;
+        type = types.strMatching slugPattern;
+        default = if nameTargetSlug == "" then config.appKey else nameTargetSlug;
         defaultText = lib.literalMD "the app's `name`, lowercased with `-` for anything outside `a-z0-9`";
         description = "The part after `steam-app-` in the target's unit name.";
       };
@@ -344,23 +347,15 @@ in
       };
     };
 
-    key = lib.mkOption {
+    appKey = lib.mkOption {
       type = types.str;
       default =
         if isSteam then
-          nameSlug
+          toString config.id
         else if slugFromName && nameSlug == "" then
           ""
         else
           config.slug;
-      readOnly = true;
-      internal = true;
-      visible = false;
-    };
-
-    appKey = lib.mkOption {
-      type = types.str;
-      default = if isSteam then toString config.id else config.key;
       readOnly = true;
       internal = true;
       visible = false;
@@ -471,7 +466,7 @@ in
   }
   // lib.optionalAttrs (!isSteam) {
     slug = lib.mkOption {
-      type = types.strMatching "[a-z0-9]+(-[a-z0-9]+)*";
+      type = types.strMatching slugPattern;
       default = nameSlug;
       defaultText = lib.literalMD "the attribute name lowercased, with each run of characters outside a-z0-9 turned into one `-` and leading and trailing `-` dropped";
       example = "vintage-story";
@@ -534,6 +529,9 @@ in
       (
         lib.optionals (!isSteam) (
           lib.concatLists [
+            (lib.optional (
+              config.appKey == ""
+            ) "an attribute name needs at least one letter or digit in a-z0-9.")
             (lib.optional (config.isHidden != null) "`isHidden` was renamed to `hidden`.")
             (lib.optional (config.allowOverlay != null) "`allowOverlay` was renamed to `overlay`.")
           ]

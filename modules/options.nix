@@ -26,11 +26,12 @@ let
     allApps
     ;
 
-  enabledNames = apps: lib.attrNames (lib.filterAttrs (_: app: app.enable) apps);
+  appKeys = apps: map (app: app.appKey) (lib.filter (app: app.enable) (lib.attrValues apps));
+  hmKeys = appKeys cfg.apps ++ appKeys cfg.nonSteamApps;
+  unappliedNames =
+    apps: lib.attrNames (lib.filterAttrs (_: app: app.enable && !lib.elem app.appKey hmKeys) apps);
   unappliedOsApps = lib.optionals layered (
-    lib.subtractLists (lib.attrNames cfg.apps ++ lib.attrNames cfg.nonSteamApps) (
-      enabledNames osSteamConfig.apps ++ enabledNames osSteamConfig.nonSteamApps
-    )
+    unappliedNames osSteamConfig.apps ++ unappliedNames osSteamConfig.nonSteamApps
   );
 
   removedOption = lib.mkOption {
