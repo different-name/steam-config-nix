@@ -491,6 +491,21 @@ let
         systemd.target.name = name;
       }).name
     ).success;
+  envEval =
+    env:
+    nixos [
+      {
+        programs.steam-config = {
+          enable = true;
+          inherit env;
+          apps."620".env = env;
+        };
+      }
+    ];
+  appEnvRejected =
+    env: !(builtins.tryEval (lib.attrNames (envEval env).programs.steam-config.apps."620".env)).success;
+  globalEnvRejected =
+    env: !(builtins.tryEval (lib.attrNames (envEval env).programs.steam-config.env)).success;
   desktopEval = nixos [
     {
       programs.steam-config = {
@@ -981,6 +996,16 @@ in
     assert targetRejected "a--b";
     assert targetRejected "-a";
     assert !(targetRejected "a-b2");
+    "touch $out"
+  );
+
+  env-names = pkgs.runCommand "env-names" { } (
+    assert appEnvRejected { "A=B" = "1"; };
+    assert globalEnvRejected { "A=B" = "1"; };
+    assert appEnvRejected { "" = "1"; };
+    assert globalEnvRejected { "" = "1"; };
+    assert !(appEnvRejected { DXVK_HUD = "fps"; });
+    assert !(globalEnvRejected { TZ = null; });
     "touch $out"
   );
 
