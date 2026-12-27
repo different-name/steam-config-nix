@@ -456,6 +456,32 @@ let
         };
       }
     ];
+  kanaApps = {
+    programs.steam-config = {
+      enable = true;
+      nonSteamApps."ゲーム" = {
+        target = "/opt/k";
+        systemd.enable = true;
+      };
+    };
+  };
+  kanaMessage = "programs.steam-config.nonSteamApps.ゲーム: `slug` must be set, since the attribute name has no ASCII letter or digit";
+  kanaHm = map (a: a.message) (
+    lib.filter (a: !a.assertion)
+      (hmLib.evalModules {
+        modules = [
+          self.homeModules.default
+          kanaApps
+          hmUser
+        ]
+        ++ import "${home-manager}/modules/modules.nix" {
+          inherit pkgs;
+          lib = hmLib;
+        };
+        class = "homeManager";
+        specialArgs.modulesPath = "${home-manager}/modules";
+      }).config.assertions
+  );
   targetOf = app: (targetEval app).programs.steam-config.apps."620".systemd.target;
   targetRejected =
     name:
@@ -908,6 +934,8 @@ in
   );
 
   systemd-target = pkgs.runCommand "systemd-target" { } (
+    assert lib.elem kanaMessage (failedIn (nixos [ kanaApps ]));
+    assert lib.elem kanaMessage kanaHm;
     assert
       (targetOf {
         name = "Race The Sun";

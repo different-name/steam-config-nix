@@ -258,7 +258,13 @@ in
 
       target.name = lib.mkOption {
         type = types.strMatching slugPattern;
-        default = if nameTargetSlug == "" then config.appKey else nameTargetSlug;
+        default =
+          if nameTargetSlug != "" then
+            nameTargetSlug
+          else if config.appKey != "" then
+            config.appKey
+          else
+            toString config.id;
         defaultText = lib.literalMD "the app's `name`, lowercased with `-` for anything outside `a-z0-9`";
         description = "The part after `steam-app-` in the target's unit name.";
       };
