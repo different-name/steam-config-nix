@@ -47,7 +47,9 @@ let
 in
 {
   imports = [
-    (lib.mkRenamedOptionModule [ "programs" "steam" "config" ] [ "programs" "steam-config" ])
+    (lib.mkRemovedOptionModule [ "programs" "steam" "config" ]
+      "Use `programs.steam-config` instead, see https://different-name.github.io/steam-config-nix/docs/upgrade-0.7/ to move a 0.6 configuration."
+    )
     (lib.mkRemovedOptionModule [ "programs" "steam-config" "package" ]
       "Use `programs.steam-config.packages.patcher` and `programs.steam-config.packages.launch` instead."
     )

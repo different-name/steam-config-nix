@@ -526,7 +526,7 @@ let
     );
   retired = nixos [
     {
-      programs.steam.config = {
+      programs.steam-config = {
         enable = true;
         apps."620".files.game = {
           remove = [ "movies/intro.bik" ];
@@ -544,6 +544,8 @@ let
   ];
   retiredCfg = retired.programs.steam-config;
   retiredWarned = needle: lib.any (lib.hasInfix needle) retired.warnings;
+  oldNamespace = nixos [ { programs.steam.config.enable = true; } ];
+  oldNamespaceLine = "Use `programs.steam-config` instead, see https://different-name.github.io/steam-config-nix/docs/upgrade-0.7/ to move a 0.6 configuration.";
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -940,7 +942,9 @@ in
     assert retiredCfg.nonSteamApps.vs.overlay == false;
     assert retiredCfg.apps."620".files.game.hide == [ "movies/intro.bik" ];
     assert retiredCfg.apps."620".files.game.writeKeys."a.ini".content.S.k == 1;
-    assert retiredWarned "has been renamed to `programs.steam-config'.";
+    assert lib.any (m: lib.hasInfix "`programs.steam.config'" m && lib.hasInfix oldNamespaceLine m) (
+      failedIn oldNamespace
+    );
     assert retiredWarned "The option `allowOverlay' defined in";
     assert retiredWarned "has been renamed to `overlay'.";
     assert retiredWarned "has been renamed to `hide'.";
