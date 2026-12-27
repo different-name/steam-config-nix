@@ -143,15 +143,6 @@ in
 
         systemd.user.targets = lib.mapAttrs (_: unit: { Unit = unit; }) targetUnits;
 
-        # a standalone home manager cannot see the system's configuration, so it can only say so here
-        home.activation.steam-config-nix-system = lib.mkIf (osConfig == null) (
-          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            if [ -e /etc/systemd/user/steam-config-patcher.service ]; then
-              warnEcho "programs.steam-config is also enabled in this machine's NixOS configuration. This Home Manager configuration replaces it for $USER."
-            fi
-          ''
-        );
-
         xdg.desktopEntries = lib.listToAttrs (
           map (
             app:

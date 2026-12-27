@@ -772,6 +772,11 @@ in
 
   home-manager = pkgs.runCommand "home-manager" { } (
     assert lib.assertMsg (
+      !lib.any (lib.hasInfix "/etc/systemd/user/steam-config-patcher.service") (
+        map (e: e.data) (lib.attrValues hm.config.home.activation)
+      )
+    ) "a standalone Home Manager activation does not look for the NixOS patcher unit";
+    assert lib.assertMsg (
       hm.config.systemd.user.targets ? "steam-app-105600"
     ) "an app with systemd.enable gets a target";
     assert lib.assertMsg (
