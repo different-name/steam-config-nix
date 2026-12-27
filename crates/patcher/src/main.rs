@@ -214,10 +214,10 @@ fn main() {
         record.apply(outcome.delta);
     }
     if !skipped {
-        if written.is_empty() {
-            log("Steam's settings already match");
-        } else {
+        if !written.is_empty() {
             log(format!("wrote {}", written.join(", ")));
+        } else if failed.is_empty() {
+            log("Steam's settings already match");
         }
     }
 
