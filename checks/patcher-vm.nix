@@ -205,6 +205,13 @@ let
     diff -r steam.before "$steam"
     rm -r steam.before
 
+    echo "== a skipped file is not reported as matching"
+    mv "$config" config.away
+    run ${stateA}
+    grep -q 'skipping config.vdf' err
+    if grep -q 'already match' err; then exit 1; fi
+    mv config.away "$config"
+
     echo "== wait holds the writes until steam exits"
     bin/steam 300 &
     sleeper=$!
@@ -258,7 +265,7 @@ let
     sleeper=$!
     sleep 1
     run ${stateS}
-    grep -q 'Steam is running, skipping patching' err
+    grep -q "Steam is running, skipping Steam's settings" err
     cmp config.before "$config"
     cmp local.before "$local"
     present '"DesktopUIScale"\s*"1.25"' "$config"

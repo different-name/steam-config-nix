@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use crate::compat;
-use crate::log;
 use crate::managed::Managed;
 use crate::record::Record;
 use crate::state::{CompatTool, State};
@@ -46,7 +45,7 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join("config/config.vdf");
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log(
+        crate::skip(
             "Steam has not finished its first start, skipping config.vdf, let Steam finish starting and activate again",
         );
         return Ok(None);

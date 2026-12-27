@@ -21,6 +21,13 @@ pub fn log(msg: impl AsRef<str>) {
     eprintln!("steam-config-nix: {}", msg.as_ref());
 }
 
+static SKIPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn skip(msg: impl AsRef<str>) {
+    log(msg);
+    SKIPPED.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 fn notify(state: &State, body: &str) {
     let Some(bin) = &state.notify_send else {
         return;
@@ -180,7 +187,7 @@ fn main() {
     if outcomes.iter().any(|o| o.bytes.is_some()) && steam::steam_is_running() {
         match state.on_steam_running {
             OnSteamRunning::Skip => {
-                let msg = "Steam is running, skipping patching";
+                let msg = "Steam is running, skipping Steam's settings";
                 log(msg);
                 notify(&state, msg);
                 outcomes.clear();
@@ -223,7 +230,7 @@ fn main() {
     if !skipped {
         if !written.is_empty() {
             log(format!("wrote {}", written.join(", ")));
-        } else if failed.is_empty() {
+        } else if failed.is_empty() && !SKIPPED.load(std::sync::atomic::Ordering::Relaxed) {
             log("Steam's settings already match");
         }
     }

@@ -3,7 +3,6 @@ use std::path::Path;
 
 use steam_config_vdf::text::Node;
 
-use crate::log;
 use crate::record::Record;
 use crate::state::State;
 use crate::writers::{Delta, Outcome, read_tree, text_outcome};
@@ -22,7 +21,7 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join("config/libraryfolders.vdf");
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log("libraryfolders.vdf is missing, skipping it");
+        crate::skip("libraryfolders.vdf is missing, skipping it");
         return Ok(None);
     };
     let Some(folders) = tree

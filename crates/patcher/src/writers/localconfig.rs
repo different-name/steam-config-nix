@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use crate::log;
 use crate::managed::Managed;
 use crate::record::Record;
 use crate::state::State;
@@ -21,7 +20,7 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join(format!("userdata/{uid}/config/localconfig.vdf"));
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log(format!(
+        crate::skip(format!(
             "localconfig.vdf for user {uid} is missing, skipping it"
         ));
         return Ok(None);
