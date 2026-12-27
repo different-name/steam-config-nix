@@ -159,7 +159,7 @@ let
       (envRow "SCN=x" "env")
       ""
       "scope"
-      "  no user manager, launches without a scope"
+      "  there is no user manager, it launches without a scope"
       ""
       "files"
       "  ${filesSpec105600}"
@@ -706,8 +706,8 @@ in
 
     export SteamAppId=105600
     expect "$($shell "printf '[%s]' x" 2>err)" "[x][-a][two words]"
-    grep -q 'game: not found, its files are skipped' err
-    grep -q 'No systemd user manager' err
+    grep -q 'game was not found, its files are skipped' err
+    grep -q 'no systemd user manager is reachable' err
     expect "$($shell -c "printf '[%s]' x" 2>/dev/null)" "[x][-a][two words]"
 
     export SteamAppId=1740930
@@ -746,7 +746,7 @@ in
     spec 7 '{prefixPath: "'$PWD'/missing/7"}'
     if $shell 'touch ran' 2>err; then exit 1; else expect $? 1; fi
     test ! -e ran
-    grep -q 'refusing to create it' err
+    grep -q 't was not launched, prefixPath parent ' err
     spec 7 '{prefixPath: "'$PWD'/prefixes/7"}'
     expect "$($shell 'echo "$STEAM_COMPAT_DATA_PATH"')" $PWD/prefixes/7
     test -d prefixes/7
@@ -763,7 +763,7 @@ in
 
     spec 7 '{scope: {systemdRun: "/nonexistent", systemctl: "${lib.getExe' pkgs.coreutils "false"}", properties: {}}}'
     expect "$(STEAM_LAUNCH_WRAPPER_SCOPE=1 $shell 'echo "$STEAM_LAUNCH_WRAPPER_SCOPE"' 2>err)" 1
-    grep -q 'No systemd user manager, launching t without a scope' err
+    grep -q 'no systemd user manager is reachable, launching t without a scope' err
 
     printf '#!%s\necho "$*" >> %s/pt.log\nexit "''${PT_EXIT:-0}"\n' ${bash} "$PWD" > pt
     chmod +x pt
@@ -775,7 +775,7 @@ in
     PT_EXIT=1 $shell 'echo game' > out 2>err
     expect "$(tail -n1 out)" game
     grep -qx 'steam-config-nix: applying winetricks verbs: a b' out
-    grep -q 'winetricks failed (exit status: 1), continuing to launch' err
+    grep -q 'winetricks failed (exit status: 1), verbs will run again on the next launch' err
     test ! -e compat/steam-config-nix-winetricks
     $shell 'echo game' > out
     expect "$(tail -n1 out)" game

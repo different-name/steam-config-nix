@@ -46,7 +46,7 @@ impl EnvPlan {
         }
         if value.as_ref().is_some_and(|v| v.as_bytes().contains(&0)) {
             log(format!(
-                "{source}: {} contains NUL, skipped",
+                "{source}: the value of {} contains a NUL byte, skipped",
                 name.to_string_lossy()
             ));
             return;

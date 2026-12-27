@@ -28,7 +28,7 @@ fn notify(spec: &Spec, body: &str) {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: steam-config-launch show <app id or attribute name> [-- <command line>]\n       steam-config-launch launch <spec.json> -- <command...>"
+        "usage: steam-config-launch show <app id, slug or attribute name> [-- <command line>]\n       steam-config-launch launch <spec.json> -- <command...>"
     );
     std::process::exit(2);
 }
@@ -74,7 +74,7 @@ fn resolve_roots(spec: &Spec) -> BTreeMap<String, PathBuf> {
             Some(root) => {
                 roots.insert(name.clone(), root);
             }
-            None => log(format!("{name}: not found, its files are skipped")),
+            None => log(format!("{name} was not found, its files are skipped")),
         }
     }
     roots
@@ -114,7 +114,7 @@ fn launch(spec_path: &Path, command: &[OsString]) -> ! {
             log(format!("{e}, launching {} without its files", spec.name));
             notify(
                 &spec,
-                &format!("{}: {e}, launched without its files", spec.name),
+                &format!("{} was launched without its files, {e}", spec.name),
             );
             exec(command);
         }

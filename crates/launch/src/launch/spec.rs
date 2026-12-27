@@ -80,7 +80,7 @@ fn parse<T: for<'de> Deserialize<'de> + Versioned>(text: &str) -> Result<T, Stri
     let spec: T = serde_json::from_str(text).map_err(|e| e.to_string())?;
     match spec.version() {
         1 => Ok(spec),
-        v => Err(format!("unsupported version {v}")),
+        v => Err(format!("version {v} is not supported")),
     }
 }
 

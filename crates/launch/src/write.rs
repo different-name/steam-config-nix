@@ -49,7 +49,7 @@ pub fn apply(location: &Location, name: &str, root: &Path, originals: &Path) -> 
                     .and_then(|_| fs::rename(&tmp, &original));
                 if let Err(e) = kept {
                     failures.push(format!(
-                        "{name}/{}: keeping the original: {e}",
+                        "{name}/{}: keeping the original failed: {e}, the file was not changed",
                         entry.target
                     ));
                     continue;
@@ -60,7 +60,10 @@ pub fn apply(location: &Location, name: &str, root: &Path, originals: &Path) -> 
         let after = match formats::apply(&entry.format, &entry.content, &before) {
             Ok(bytes) => bytes,
             Err(e) => {
-                failures.push(format!("{name}/{}: {e}", entry.target));
+                failures.push(format!(
+                    "{name}/{}: {e}, the file was not changed",
+                    entry.target
+                ));
                 continue;
             }
         };

@@ -107,7 +107,10 @@ pub fn compose(plan: &mut Plan, location: &Location, dirs: &Dirs) -> Result<(), 
         let real = dirs.root.join(dir);
         if !real.is_dir() {
             fs::create_dir_all(&real).map_err(|e| format!("{}: {e}", real.display()))?;
-            crate::log(format!("created passthrough directory {}", real.display()));
+            crate::log(format!(
+                "created the passthrough directory {}",
+                real.display()
+            ));
         }
         plan.push(&[&"--bind", &real, &real]);
     }

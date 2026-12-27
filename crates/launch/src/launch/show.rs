@@ -57,10 +57,10 @@ fn env_section(out: &mut String, plan: &EnvPlan) {
 
 fn winetricks_state(compat: Option<&OsString>, want: &str) -> String {
     let Some(compat) = compat.filter(|c| !c.is_empty()).map(Path::new) else {
-        return "waits for the prefix to be created".into();
+        return "waiting for the prefix to be created".into();
     };
     if !compat.join("pfx").is_dir() {
-        return "waits for the prefix to be created".into();
+        return "waiting for the prefix to be created".into();
     }
     match winetricks::read_marker(&compat.join(winetricks::MARKER)) {
         Some(m) if m == want => "installed".into(),
@@ -132,8 +132,9 @@ pub fn render(view: View) -> String {
             "parent exists".to_string()
         } else {
             format!(
-                "parent {} is missing, the launch is refused",
-                parent.display()
+                "prefixPath parent {} does not exist, {} will not launch",
+                parent.display(),
+                spec.name
             )
         };
         let _ = write!(out, "\nprefix\n  {}, {state}\n", p.display());
@@ -146,7 +147,7 @@ pub fn render(view: View) -> String {
         } else {
             match crate::roots::compat_data(spec.app_id) {
                 Some(dir) => winetricks_state(Some(&dir.into_os_string()), &want),
-                None => "prefix chosen by Steam at launch, state unknown".into(),
+                None => "Steam chooses the prefix at launch, the state is unknown".into(),
             }
         };
         let _ = write!(out, "\nwinetricks\n  {want}\n  {state}\n");
@@ -157,14 +158,14 @@ pub fn render(view: View) -> String {
         if view.probe {
             let _ = writeln!(
                 out,
-                "  {}, user manager reachable",
+                "  {}, the user manager is reachable",
                 scope::unit(spec.app_id, view.pid)
             );
             for (k, v) in &s.properties {
                 let _ = writeln!(out, "  {k}={v}");
             }
         } else {
-            out.push_str("  no user manager, launches without a scope\n");
+            out.push_str("  there is no user manager, it launches without a scope\n");
         }
     }
 
@@ -200,7 +201,8 @@ pub fn render(view: View) -> String {
 }
 
 pub fn render_unconfigured(app: &str, global: Global) -> String {
-    let mut out = format!("app {app} has no settings, it launches with the global env\n");
+    let mut out =
+        format!("app {app} has no settings and launches with `programs.steam-config.env`\n");
     let mut plan = EnvPlan::default();
     global_rows(&mut out, &global, &mut plan);
     env_section(&mut out, &plan);
@@ -253,7 +255,9 @@ fn find(dir: &Path, app: &str) -> Option<PathBuf> {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: steam-config-launch show <app id or attribute name> [-- <command line>]");
+    eprintln!(
+        "usage: steam-config-launch show <app id, slug or attribute name> [-- <command line>]"
+    );
     std::process::exit(2);
 }
 
@@ -285,13 +289,19 @@ pub fn main(args: &[OsString]) -> ! {
             print!("{}", render_unconfigured(app, global));
             std::process::exit(0);
         }
-        eprintln!("steam-config-nix: no app {app} in {}", dir.display());
+        eprintln!(
+            "steam-config-nix: there is no app {app} in {}",
+            dir.display()
+        );
         std::process::exit(1);
     };
     let spec = match spec::load_app(&spec_path) {
         Ok(Some(spec)) => spec,
         Ok(None) => {
-            eprintln!("steam-config-nix: no app {app} in {}", dir.display());
+            eprintln!(
+                "steam-config-nix: there is no app {app} in {}",
+                dir.display()
+            );
             std::process::exit(1);
         }
         Err(e) => {
@@ -350,7 +360,7 @@ winetricks
   pending, the prefix has "corefonts"
 
 scope
-  app-steam-620-<pid>.scope, user manager reachable
+  app-steam-620-<pid>.scope, the user manager is reachable
   After=steam-app-portal-2.target
   CPUWeight=150
   Description=Portal 2 (portal)
@@ -439,7 +449,7 @@ exec chain
             probe: false,
             pid: "<pid>",
         });
-        assert!(out.contains("no user manager, launches without a scope"));
+        assert!(out.contains("there is no user manager, it launches without a scope"));
         assert!(!out.contains("STEAM_LAUNCH_WRAPPER_SCOPE"));
         assert!(!out.contains("systemd-run"));
         assert!(!out.contains("  global "));
@@ -458,7 +468,7 @@ exec chain
         assert_eq!(
             out,
             format!(
-                "app 440 has no settings, it launches with the global env\n  global    /data/launch/global.json\n\nenvironment, in the order applied\n  {:<50} global\n",
+                "app 440 has no settings and launches with `programs.steam-config.env`\n  global    /data/launch/global.json\n\nenvironment, in the order applied\n  {:<50} global\n",
                 "PROTON_ENABLE_WAYLAND=1"
             )
         );

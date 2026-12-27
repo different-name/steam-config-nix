@@ -22,7 +22,7 @@ pub fn materialise(store_path: &Path, base: &Path) -> Result<PathBuf, String> {
         fsutil::copy_tree(store_path, &tmp, None)
             .and_then(|_| fs::rename(&tmp, &dest))
             .map_err(|e| format!("materialising {}: {e}", store_path.display()))?;
-        crate::log(format!("materialised layer {}", dest.display()));
+        crate::log(format!("materialised the layer at {}", dest.display()));
     }
     Ok(dest)
 }
