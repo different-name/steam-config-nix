@@ -97,7 +97,7 @@ fn prepare(
         Ok(Some(outcome)) => outcomes.push(outcome),
         Ok(None) => {}
         Err(e) => {
-            log(format!("{description}: {e}"));
+            log(format!("could not prepare {description}: {e}"));
             failed.push(description);
         }
     };
@@ -135,27 +135,32 @@ fn main() {
     }
     let data_dir = data_home().join("steam-config-nix");
     if let Err(e) = fs::create_dir_all(&data_dir) {
-        log(format!("{}: {e}", data_dir.display()));
+        log(format!(
+            "could not create the data directory {}: {e}, nothing was read or changed",
+            data_dir.display()
+        ));
         std::process::exit(1);
     }
     let _lock = match lock(&data_dir.join("patcher.lock")) {
         Ok(Lock::Held(file)) => file,
         Ok(Lock::Busy) => {
-            log("another run is in progress");
+            log("another patcher run is in progress, leaving the work to it");
             std::process::exit(0);
         }
         Err(e) => {
-            log(format!("patcher.lock: {e}"));
+            log(format!(
+                "could not lock patcher.lock: {e}, Steam's files were not touched"
+            ));
             std::process::exit(1);
         }
     };
     let Some(state_path) = args.iter().find(|p| p.exists()) else {
-        log("no state file");
+        log("no state file found, skipping patching");
         std::process::exit(1);
     };
     let mut state = load_state(state_path);
     let Some(steam_dir) = steam::steam_dir() else {
-        log("Steam has not been run yet");
+        log("Steam has not been run yet, skipping patching, run Steam once and activate again");
         std::process::exit(0);
     };
     let users = steam::user_ids(&steam_dir);
@@ -163,7 +168,9 @@ fn main() {
     let mut record = match Record::load(&record_path) {
         Ok(record) => record,
         Err(e) => {
-            log(format!("prior.json: {e}, treating it as empty"));
+            log(format!(
+                "could not use prior.json: {e}, treating it as empty"
+            ));
             Record::default()
         }
     };
@@ -173,14 +180,14 @@ fn main() {
     if outcomes.iter().any(|o| o.bytes.is_some()) && steam::steam_is_running() {
         match state.on_steam_running {
             OnSteamRunning::Skip => {
-                let msg = "Steam is running, its settings are applied on the next activation after it is closed";
+                let msg = "Steam is running, skipping patching";
                 log(msg);
                 notify(&state, msg);
                 outcomes.clear();
                 skipped = true;
             }
             OnSteamRunning::Wait => {
-                log("Steam is running, waiting for it to exit");
+                log("Steam is running, waiting for it to exit before writing its settings");
                 steam::wait_for_steam_exit();
             }
             OnSteamRunning::Close => {
@@ -202,7 +209,7 @@ fn main() {
     for outcome in outcomes {
         if let Some(bytes) = &outcome.bytes {
             if let Err(e) = fileio::write_atomic(&outcome.path, bytes) {
-                log(format!("{}: {e}", outcome.description));
+                log(format!("could not write {}: {e}", outcome.description));
                 failed.push(outcome.description);
                 continue;
             }
@@ -241,7 +248,7 @@ fn main() {
     );
 
     if let Err(e) = record.save(&record_path) {
-        log(format!("prior.json: {e}"));
+        log(format!("could not save prior.json: {e}"));
         failed.push("prior.json".into());
     }
     if !failed.is_empty() {

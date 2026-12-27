@@ -104,7 +104,7 @@ pub fn prepare(
         .collect();
     match top.get_mut("shortcuts") {
         Some(Value::Dict(shortcuts)) => ours.extend(update(shortcuts, state, &recorded)),
-        Some(_) => return Err("shortcuts is not a block".into()),
+        Some(_) => return Err("shortcuts entry is not a block".into()),
         None => {}
     }
     let bytes = dumps(&top)?;

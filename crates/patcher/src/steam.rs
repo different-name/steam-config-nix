@@ -207,7 +207,10 @@ pub fn shutdown(steam: &Path, timeout: Duration) {
     let mut child = match child {
         Ok(child) => child,
         Err(e) => {
-            log(format!("{} -shutdown: {e}", steam.display()));
+            log(format!(
+                "could not run {} -shutdown: {e}, stopping Steam's processes instead",
+                steam.display()
+            ));
             return;
         }
     };

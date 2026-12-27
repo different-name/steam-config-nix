@@ -52,11 +52,11 @@ impl DictExt for Dict {
 }
 
 pub fn read_cstring(data: &[u8], offset: usize) -> Result<(String, usize), String> {
-    let rest = data.get(offset..).ok_or("unexpected end of data")?;
+    let rest = data.get(offset..).ok_or("data ended unexpectedly")?;
     let end = rest
         .iter()
         .position(|&b| b == 0)
-        .ok_or("unterminated string")?;
+        .ok_or("string has no terminating null byte")?;
     let text = std::str::from_utf8(&rest[..end]).map_err(|e| e.to_string())?;
     Ok((text.to_string(), offset + end + 1))
 }
@@ -64,7 +64,7 @@ pub fn read_cstring(data: &[u8], offset: usize) -> Result<(String, usize), Strin
 fn read_array<const N: usize>(data: &[u8], offset: usize) -> Result<([u8; N], usize), String> {
     let bytes = data
         .get(offset..offset + N)
-        .ok_or("unexpected end of data")?;
+        .ok_or("data ended unexpectedly")?;
     let mut out = [0u8; N];
     out.copy_from_slice(bytes);
     Ok((out, offset + N))
@@ -82,7 +82,7 @@ fn read_dict(
             if top_level {
                 return Ok((result, offset));
             }
-            return Err("unexpected end of data".into());
+            return Err("data ended unexpectedly".into());
         };
         offset += 1;
         if value_type == TYPE_END || value_type == TYPE_END_ALT {
@@ -121,7 +121,7 @@ fn read_dict(
                 offset = next;
                 Value::Int64(i64::from_le_bytes(bytes))
             }
-            other => return Err(format!("unsupported value type 0x{other:02x}")),
+            other => return Err(format!("value type 0x{other:02x} is not supported")),
         };
         result.push((key, value));
     }
@@ -130,7 +130,7 @@ fn read_dict(
 pub fn loads(data: &[u8]) -> Result<Dict, String> {
     let (result, offset) = read_dict(data, 0, true, &read_cstring)?;
     if offset != data.len() {
-        return Err("trailing data after top-level block".into());
+        return Err("trailing data after the top-level block".into());
     }
     Ok(result)
 }

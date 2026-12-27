@@ -46,7 +46,9 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join("config/config.vdf");
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log("config.vdf is missing, Steam has not finished its first start");
+        log(
+            "Steam has not finished its first start, skipping config.vdf, let Steam finish starting and activate again",
+        );
         return Ok(None);
     };
     let prev = record.keys_for(FILE);

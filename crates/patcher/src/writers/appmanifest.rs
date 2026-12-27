@@ -38,7 +38,7 @@ pub fn prepare(
         if !settings.is_empty() {
             let keys: Vec<&str> = settings.iter().map(|(p, _)| *p.last().unwrap()).collect();
             log(format!(
-                "{app_id} is not installed, {} not applied",
+                "app {app_id} is not installed, skipping {}, install it and activate again",
                 keys.join(", ")
             ));
         }

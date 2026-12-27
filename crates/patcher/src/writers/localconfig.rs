@@ -21,7 +21,9 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join(format!("userdata/{uid}/config/localconfig.vdf"));
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log(format!("localconfig.vdf for user {uid} is missing"));
+        log(format!(
+            "localconfig.vdf for user {uid} is missing, skipping it"
+        ));
         return Ok(None);
     };
     let file = file_id(uid);
@@ -83,7 +85,7 @@ pub fn prepare(
             {
                 node.value = Some(String::new());
                 notes.push(format!(
-                    "cleared the launch options the previous version set for {id}"
+                    "cleared the launch options the previous version set for app {id}"
                 ));
             }
         }

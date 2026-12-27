@@ -258,7 +258,7 @@ let
     sleeper=$!
     sleep 1
     run ${stateS}
-    grep -q 'next activation' err
+    grep -q 'Steam is running, skipping patching' err
     cmp config.before "$config"
     cmp local.before "$local"
     present '"DesktopUIScale"\s*"1.25"' "$config"
@@ -278,7 +278,7 @@ let
     ( flock -x 9; sleep 5 ) 9> .local/share/steam-config-nix/patcher.lock &
     sleep 1
     run ${stateA}
-    grep -q 'another run' err
+    grep -q 'another patcher run is in progress' err
     echo "all passed"
   '';
 in

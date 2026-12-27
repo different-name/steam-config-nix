@@ -131,8 +131,14 @@ pub struct State {
 
 impl State {
     pub fn load(path: &Path) -> Result<State, String> {
-        let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        State::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
+        let text = fs::read_to_string(path)
+            .map_err(|e| format!("could not read the state file {}: {e}", path.display()))?;
+        State::parse(&text).map_err(|e| {
+            format!(
+                "could not understand the state file {}: {e}",
+                path.display()
+            )
+        })
     }
 
     pub fn parse(text: &str) -> Result<State, String> {
