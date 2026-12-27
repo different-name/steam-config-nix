@@ -26,14 +26,6 @@ let
     allApps
     ;
 
-  appKeys = apps: map (app: app.appKey) (lib.filter (app: app.enable) (lib.attrValues apps));
-  hmKeys = appKeys cfg.apps ++ appKeys cfg.nonSteamApps;
-  unappliedNames =
-    apps: lib.attrNames (lib.filterAttrs (_: app: app.enable && !lib.elem app.appKey hmKeys) apps);
-  unappliedOsApps = lib.optionals layered (
-    unappliedNames osSteamConfig.apps ++ unappliedNames osSteamConfig.nonSteamApps
-  );
-
   removedOption = lib.mkOption {
     type = types.unspecified;
     default = null;
@@ -233,11 +225,7 @@ in
       assertions =
         import ../lib/assertions.nix { inherit lib enabledApps enabledNonSteamApps; }
         ++ lib.concatMap (app: app.assertions) allApps;
-      warnings =
-        lib.concatMap (app: app.warnings) allApps
-        ++
-          lib.optional (unappliedOsApps != [ ])
-            "programs.steam-config in Home Manager replaces the NixOS one for this user, so these apps from the NixOS configuration do not apply: ${lib.concatStringsSep ", " unappliedOsApps}.";
+      warnings = lib.concatMap (app: app.warnings) allApps;
     })
   ];
 }
