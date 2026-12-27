@@ -1,7 +1,6 @@
 {
   lib,
   pkgs,
-  removedOption,
 }:
 {
   name,
@@ -217,13 +216,6 @@ let
               "overlay"
               "writeDefault"
             ];
-        renamed = lib.concatLists [
-          (lib.optional (config.place != null)
-            "`place` was renamed: `mode = \"enforce\"` is `overlay`, `\"lock\"` is `overlay` with `readOnly = true`, `\"seed\"` is `writeDefault`."
-          )
-          (lib.optional (config.remove != null) "`remove` was renamed to `hide`.")
-          (lib.optional (config.patch != null) "`patch` was renamed to `writeKeys`.")
-        ];
         rootEntries = lib.filter (e: normalise e.target == "") (entries "overlay");
         root = lib.concatMap (
           e:
@@ -241,8 +233,7 @@ let
           ++ duplicated
           ++ shadowed
           ++ unwritable
-          ++ oneSource
-          ++ renamed;
+          ++ oneSource;
         mkEntries =
           family:
           map (e: {
@@ -252,6 +243,14 @@ let
           }) (lib.filter (e: resolveSource e != null) (entries family));
       in
       {
+        imports = [
+          (lib.mkRemovedOptionModule [ "place" ]
+            "Use `overlay` for mode `\"enforce\"`, `overlay` with `readOnly = true` for `\"lock\"` and `writeDefault` for `\"seed\"`."
+          )
+          (lib.mkRenamedOptionModule [ "remove" ] [ "hide" ])
+          (lib.mkRenamedOptionModule [ "patch" ] [ "writeKeys" ])
+        ];
+
         options = {
           overlay = lib.mkOption {
             type = types.attrsOf overlayEntry;
@@ -309,14 +308,22 @@ let
               Keys set in files the game owns, before every launch, where the game sees them. Other keys are kept. A copy of each file as it was before the first write is kept under `$XDG_DATA_HOME/steam-config-nix/apps/<app>/originals/${loc}`, where `<app>` is the app ID, or for a non-Steam app its attribute name lowercased with `-` for anything outside `a-z0-9`. Removing an entry leaves the keys in place.
             '';
           };
-          place = removedOption;
-          remove = removedOption;
-          patch = removedOption;
-
           messages = lib.mkOption {
             type = types.listOf types.str;
             default = map (m: "${locPath}: ${m}") messages;
             readOnly = true;
+            internal = true;
+            visible = false;
+          };
+          assertions = lib.mkOption {
+            type = types.listOf types.attrs;
+            default = [ ];
+            internal = true;
+            visible = false;
+          };
+          warnings = lib.mkOption {
+            type = types.listOf types.str;
+            default = [ ];
             internal = true;
             visible = false;
           };
@@ -406,8 +413,11 @@ in
     };
   };
 
-  config.assertions = map (m: {
-    assertion = false;
-    message = m;
-  }) (lib.concatMap (l: l.messages) (lib.attrValues config.files));
+  config.assertions =
+    map (m: {
+      assertion = false;
+      message = m;
+    }) (lib.concatMap (l: l.messages) (lib.attrValues config.files))
+    ++ lib.concatMap (l: l.assertions) (lib.attrValues config.files);
+  config.warnings = lib.concatMap (l: l.warnings) (lib.attrValues config.files);
 }

@@ -273,13 +273,11 @@ let
   expectedSpecJson = pkgs.writeText "expected-spec.json" (lib.toJSON expectedSpec);
 
   badFiles = {
-    programs.steam.config.enable = true;
     programs.steam-config = {
       enable = true;
       package = pkgs.hello;
       nonSteamApps.probe = {
         target = "/opt/probe/run";
-        allowOverlay = false;
         isHidden = true;
       };
       nonSteamApps.hidden = {
@@ -473,6 +471,26 @@ let
         map (p: p.name or "") config.environment.systemPackages
       )
     );
+  retired = nixos [
+    {
+      programs.steam.config = {
+        enable = true;
+        apps."620".files.game = {
+          remove = [ "movies/intro.bik" ];
+          patch."a.ini" = {
+            format = "ini";
+            content.S.k = 1;
+          };
+        };
+        nonSteamApps.vs = {
+          target = "/opt/vs";
+          allowOverlay = false;
+        };
+      };
+    }
+  ];
+  retiredCfg = retired.programs.steam-config;
+  retiredWarned = needle: lib.any (lib.hasInfix needle) retired.warnings;
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -815,17 +833,20 @@ in
     assert expectMessage
       "`overlay.\".\"` serves the whole game, so it needs a directory `source`, not `text`";
     assert expectMessage "`overlay.\"./\"` serves the whole game and cannot be `readOnly`";
-    assert expectMessage "`place` was renamed";
-    assert expectMessage "`allowOverlay` was renamed to `overlay`";
-    assert expectMessage "`isHidden` was removed, as Steam ignores";
-    assert expectMessage "`hidden` was removed, as Steam ignores";
-    assert expectMessage "programs.steam.config was renamed to programs.steam-config";
+    assert expectMessage "The option definition `place' in";
+    assert expectMessage "`writeDefault` for `\"seed\"`.";
+    assert expectMessage "The option definition `isHidden' in";
+    assert expectMessage "The option definition `hidden' in";
+    assert expectMessage
+      "no longer has any effect; please remove it.\nSteam ignores a shortcut's hidden flag.";
     assert expectMessage "`env.STEAM_LAUNCH_WRAPPER_SCOPE` has no effect with `systemd.enable`";
     assert expectMessage "`env.WINEDLLOVERRIDES` is replaced by `dllOverrides`";
     assert expectMessage "more than one app has the key 620.";
     assert expectMessage
       "programs.steam-config.nonSteamApps.!!!: an attribute name needs at least one letter or digit in a-z0-9.";
-    assert expectMessage "`package` was split into `packages.patcher` and `packages.launch`";
+    assert expectMessage "The option definition `programs.steam-config.package' in";
+    assert expectMessage
+      "Use `programs.steam-config.packages.patcher` and `programs.steam-config.packages.launch` instead.";
     "touch $out"
   );
 
@@ -848,6 +869,20 @@ in
     assert slugRejected "-a";
     assert slugRejected "";
     assert !(slugRejected "a-b2");
+    "touch $out"
+  );
+
+  retired-options = pkgs.runCommand "retired-options" { } (
+    assert failedIn retired == [ ];
+    assert retiredCfg.enable;
+    assert retiredCfg.nonSteamApps.vs.overlay == false;
+    assert retiredCfg.apps."620".files.game.hide == [ "movies/intro.bik" ];
+    assert retiredCfg.apps."620".files.game.writeKeys."a.ini".content.S.k == 1;
+    assert retiredWarned "has been renamed to `programs.steam-config'.";
+    assert retiredWarned "The option `allowOverlay' defined in";
+    assert retiredWarned "has been renamed to `overlay'.";
+    assert retiredWarned "has been renamed to `hide'.";
+    assert retiredWarned "has been renamed to `writeKeys'.";
     "touch $out"
   );
 
