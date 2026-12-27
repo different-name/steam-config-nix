@@ -41,7 +41,7 @@ let
   desktopEntryApps = lib.filter (app: app.desktopEntry.enable) allApps;
 
   mkDesktopEntry = app: {
-    key = "steam-config-nix-${app.key}";
+    key = "steam-config-nix-${app.appKey}";
     exec = "${lib.getExe cfg.launcher} steam://rungameid/${app.steamRunId}";
     inherit (app.desktopEntry)
       name
