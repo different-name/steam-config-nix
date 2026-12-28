@@ -35,7 +35,7 @@ in
     baseAppWrapperModule
 
     # declares the `warnings` and `assertions` options this submodule collects upward
-    "${pkgs.path}/nixos/modules/misc/assertions.nix"
+    (pkgs.path + "/nixos/modules/misc/assertions.nix")
     (lib.mkRenamedOptionModule [ "launchOptions" "env" ] [ "env" ])
     (lib.mkRenamedOptionModule [ "launchOptions" "args" ] [ "args" ])
     (lib.mkRenamedOptionModule [ "launchOptions" "wrappers" ] [ "wrappers" ])
