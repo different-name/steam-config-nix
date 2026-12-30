@@ -335,6 +335,20 @@ let
       { home.packages = [ hmSteam ]; }
     ];
   };
+  hmAarch64 = (import "${home-manager}/lib" { inherit lib; }).homeManagerConfiguration {
+    pkgs = import nixpkgs {
+      system = "aarch64-linux";
+      config.allowUnfree = true;
+    };
+    modules = [
+      self.homeModules.default
+      sample
+      hmUser
+    ];
+  };
+  aarch64 = pkgs.pkgsCross.aarch64-multiplatform;
+  aarch64Launch = aarch64.pkgsStatic.callPackage ../pkgs/launch.nix { };
+  aarch64Patcher = aarch64.callPackage ../pkgs/patcher.nix { };
   hmLayered = (import "${home-manager}/lib" { inherit lib; }).homeManagerConfiguration {
     inherit pkgs;
     modules = [
@@ -669,6 +683,27 @@ in
       touch $out
     ''
   );
+
+  aarch64 =
+    pkgs.runCommand "aarch64"
+      {
+        nativeBuildInputs = [
+          pkgs.file
+          pkgs.qemu-user
+        ];
+        # evaluated only, its closure needs an aarch64 builder
+        homeManager = lib.strings.unsafeDiscardStringContext hmAarch64.activationPackage.drvPath;
+      }
+      ''
+        export HOME=$PWD
+        file -b ${lib.getExe aarch64Launch} | grep 'ARM aarch64.*statically linked'
+        test "$(SteamAppId=440 qemu-aarch64 ${lib.getExe aarch64Launch} 'echo game')" = game
+        rc=0
+        qemu-aarch64 ${lib.getExe aarch64Patcher} missing.json 2>err || rc=$?
+        test "$rc" = 1
+        grep -q 'no state file' err
+        touch $out
+      '';
 
   layered = pkgs.runCommand "layered" { } (
     assert lib.assertMsg (

@@ -6,8 +6,11 @@
   outputs =
     { self, nixpkgs }:
     let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
+          system: f system nixpkgs.legacyPackages.${system}
+        );
       mkModule = format: import ./modules { inherit self format; };
       # the checks' own inputs stay out of consumers' locks
       checkInputs = nixpkgs.lib.mapAttrs (_: node: builtins.fetchTree node.locked) (
@@ -25,49 +28,51 @@
         steam-config-nix = mkModule "home-manager";
       };
 
-      packages.${system} = {
-        default = self.packages.${system}.steam-config-patcher;
-        # static, as steam's overlay preload fails in a loader from another glibc
-        steam-config-launch = pkgs.pkgsStatic.callPackage ./pkgs/launch.nix { };
-        steam-config-patcher = pkgs.callPackage ./pkgs/patcher.nix { };
-      };
+      packages = forAllSystems (
+        system: pkgs: {
+          default = self.packages.${system}.steam-config-patcher;
+          # static, as steam's overlay preload fails in a loader from another glibc
+          steam-config-launch = pkgs.pkgsStatic.callPackage ./pkgs/launch.nix { };
+          steam-config-patcher = pkgs.callPackage ./pkgs/patcher.nix { };
+        }
+      );
 
-      checks.${system} = import ./checks {
-        inherit
-          self
-          nixpkgs
-          pkgs
-          system
-          ;
+      checks.x86_64-linux = import ./checks {
+        inherit self nixpkgs;
+        system = "x86_64-linux";
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit (checkInputs) home-manager;
       };
 
-      formatter.${system} = pkgs.nixfmt-tree.override {
-        runtimeInputs = [
-          pkgs.rustfmt
-          pkgs.prettier
-        ];
-        settings.formatter = {
-          rustfmt = {
-            command = "rustfmt";
-            options = [
-              "--edition"
-              "2024"
-            ];
-            includes = [ "*.rs" ];
+      formatter = forAllSystems (
+        _: pkgs:
+        pkgs.nixfmt-tree.override {
+          runtimeInputs = [
+            pkgs.rustfmt
+            pkgs.prettier
+          ];
+          settings.formatter = {
+            rustfmt = {
+              command = "rustfmt";
+              options = [
+                "--edition"
+                "2024"
+              ];
+              includes = [ "*.rs" ];
+            };
+            prettier = {
+              command = "prettier";
+              options = [
+                "--write"
+                "--prose-wrap"
+                "always"
+                "--print-width"
+                "80"
+              ];
+              includes = [ "*.md" ];
+            };
           };
-          prettier = {
-            command = "prettier";
-            options = [
-              "--write"
-              "--prose-wrap"
-              "always"
-              "--print-width"
-              "80"
-            ];
-            includes = [ "*.md" ];
-          };
-        };
-      };
+        }
+      );
     };
 }

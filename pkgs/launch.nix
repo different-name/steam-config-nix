@@ -23,7 +23,10 @@ rustPlatform.buildRustPackage {
     description = "Launch step that applies a Steam app's launch options and serves its files";
     homepage = "https://github.com/different-name/steam-config-nix";
     license = lib.licenses.gpl3Plus;
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
     mainProgram = "steam-config-launch";
   };
 }
