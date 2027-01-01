@@ -27,7 +27,9 @@ let
     lib.filter lib.isDerivation ([ cfg.defaultCompatTool ] ++ map (app: app.compatTool) allApps)
   );
   osCompatToolPaths = map toString (
-    lib.optionals layered (osConfig.programs.steam.extraCompatPackages or [ ])
+    lib.optionals (
+      layered && osConfig.programs.steam.enable
+    ) osConfig.programs.steam.extraCompatPackages
   );
   userCompatToolPackages = lib.filter (
     pkg: !(lib.elem (toString pkg) osCompatToolPaths)

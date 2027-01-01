@@ -365,6 +365,31 @@ let
       ++ modules;
     }).config;
   ownSteam.programs.steam-config.steamPackage = hmSteam;
+  compatTool = pkgs.runCommand "own-tool" {
+    outputs = [
+      "out"
+      "steamcompattool"
+    ];
+  } "touch $out $steamcompattool";
+  ownSteamArm = nixosWithoutSteam "aarch64-linux" [
+    ownSteam
+    { programs.steam-config.defaultCompatTool = lib.mkForce compatTool; }
+  ];
+  # steamPackage only in the system's configuration
+  hmOnOwnSteamArm = (import "${home-manager}/lib" { inherit lib; }).homeManagerConfiguration {
+    pkgs = import nixpkgs { system = "aarch64-linux"; };
+    modules = [
+      self.homeModules.default
+      (removeAttrs hmUser [ "programs" ])
+      {
+        programs.steam-config = {
+          enable = true;
+          defaultCompatTool = compatTool;
+        };
+      }
+    ];
+    extraSpecialArgs.osConfig = ownSteamArm;
+  };
   steamAssertions =
     c: lib.filter (a: !a.assertion && lib.hasInfix "programs.steam.enable" a.message) c.assertions;
   aarch64 = pkgs.pkgsCross.aarch64-multiplatform;
@@ -712,6 +737,17 @@ in
     assert lib.assertMsg (
       steamAssertions (nixosWithoutSteam system [ ownSteam ]) == [ ]
     ) "programs.steam.enable is asked for despite a steamPackage";
+    assert lib.assertMsg
+      (lib.hasInfix (lib.strings.unsafeDiscardStringContext "STEAM_EXTRA_COMPAT_TOOLS_PATHS=${compatTool.steamcompattool}") (
+        lib.strings.unsafeDiscardStringContext ownSteamArm.programs.steam-config.launcher.text
+      ))
+      "a steamPackage is not told of the compat tools";
+    assert lib.assertMsg (
+      hmOnOwnSteamArm.config.programs.steam-config.steamPackage == hmSteam
+    ) "home manager does not take the system's steamPackage";
+    assert lib.assertMsg (
+      hmOnOwnSteamArm.config.home.file ? ".local/share/Steam/compatibilitytools.d/own-tool"
+    ) "home manager leaves a compat tool to a system that cannot pass it on";
     pkgs.runCommand "aarch64"
       {
         nativeBuildInputs = [

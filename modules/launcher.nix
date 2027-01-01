@@ -16,8 +16,16 @@ let
   ownSteam =
     options.programs.steam-config.steamPackage.highestPrio < (lib.mkOptionDefault null).priority;
 
+  # nixpkgs hands them to `programs.steam.package` only
+  compatTools = lib.optionals (isNixos && ownSteam) config.programs.steam.extraCompatPackages;
+
   launcher = pkgs.writeShellScriptBin "steam" ''
     export STEAM_GAME_LAUNCH_SHELL=${lib.escapeShellArg (toString cfg.launchShell)}
+    ${lib.optionalString (compatTools != [ ])
+      "export STEAM_EXTRA_COMPAT_TOOLS_PATHS=${
+        lib.escapeShellArg (lib.makeSearchPathOutput "steamcompattool" "" compatTools)
+      }\${STEAM_EXTRA_COMPAT_TOOLS_PATHS:+:$STEAM_EXTRA_COMPAT_TOOLS_PATHS}"
+    }
     exec ${lib.getExe cfg.steamPackage} "$@"
   '';
 in
@@ -29,7 +37,10 @@ in
         if isNixos then
           config.programs.steam.package
         else if osConfig != null then
-          osConfig.programs.steam.package
+          if osConfig.programs.steam-config.enable or false then
+            osConfig.programs.steam-config.steamPackage
+          else
+            osConfig.programs.steam.package
         else
           pkgs.steam;
       defaultText = lib.literalMD "`programs.steam.package`, from the NixOS configuration under Home Manager's NixOS module, otherwise `pkgs.steam`";
