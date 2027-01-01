@@ -2,6 +2,7 @@
 {
   lib,
   config,
+  options,
   pkgs,
   osConfig ? null,
   ...
@@ -10,6 +11,10 @@ let
   inherit (lib) types;
   cfg = config.programs.steam-config;
   isNixos = format == "nixos";
+
+  # `programs.steam` only evaluates on x86_64, elsewhere Steam comes from a package of the user's own
+  ownSteam =
+    options.programs.steam-config.steamPackage.highestPrio < (lib.mkOptionDefault null).priority;
 
   launcher = pkgs.writeShellScriptBin "steam" ''
     export STEAM_GAME_LAUNCH_SHELL=${lib.escapeShellArg (toString cfg.launchShell)}
@@ -48,7 +53,7 @@ in
         environment.systemPackages = [ (lib.hiPrio launcher) ];
         assertions = [
           {
-            assertion = config.programs.steam.enable;
+            assertion = config.programs.steam.enable || ownSteam;
             message = "programs.steam-config needs `programs.steam.enable = true`.";
           }
         ];

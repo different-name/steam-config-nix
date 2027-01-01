@@ -346,6 +346,27 @@ let
       hmUser
     ];
   };
+  nixosWithoutSteam =
+    system: modules:
+    (lib.nixosSystem {
+      modules = [
+        self.nixosModules.default
+        sample
+        {
+          nixpkgs.hostPlatform = system;
+          system.stateVersion = "26.05";
+          fileSystems."/" = {
+            device = "none";
+            fsType = "tmpfs";
+          };
+          boot.loader.grub.enable = false;
+        }
+      ]
+      ++ modules;
+    }).config;
+  ownSteam.programs.steam-config.steamPackage = hmSteam;
+  steamAssertions =
+    c: lib.filter (a: !a.assertion && lib.hasInfix "programs.steam.enable" a.message) c.assertions;
   aarch64 = pkgs.pkgsCross.aarch64-multiplatform;
   aarch64Launch = aarch64.pkgsStatic.callPackage ../pkgs/launch.nix { };
   aarch64Patcher = aarch64.callPackage ../pkgs/patcher.nix { };
@@ -685,6 +706,12 @@ in
   );
 
   aarch64 =
+    assert lib.assertMsg (
+      steamAssertions (nixosWithoutSteam system [ ]) != [ ]
+    ) "nothing asks for programs.steam.enable without a steamPackage";
+    assert lib.assertMsg (
+      steamAssertions (nixosWithoutSteam system [ ownSteam ]) == [ ]
+    ) "programs.steam.enable is asked for despite a steamPackage";
     pkgs.runCommand "aarch64"
       {
         nativeBuildInputs = [
@@ -693,6 +720,9 @@ in
         ];
         # evaluated only, its closure needs an aarch64 builder
         homeManager = lib.strings.unsafeDiscardStringContext hmAarch64.activationPackage.drvPath;
+        nixos =
+          lib.strings.unsafeDiscardStringContext
+            (nixosWithoutSteam "aarch64-linux" [ ownSteam ]).system.build.toplevel.drvPath;
       }
       ''
         export HOME=$PWD
