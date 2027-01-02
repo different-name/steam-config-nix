@@ -14,6 +14,20 @@ const MAPPING: [&str; 5] = [
     "Steam",
     "CompatToolMapping",
 ];
+const DOWNLOADS: [&str; 5] = [
+    "InstallConfigStore",
+    "Software",
+    "Valve",
+    "Steam",
+    "AllowDownloadsDuringGameplay",
+];
+const SPEED_LIMIT: [&str; 5] = [
+    "InstallConfigStore",
+    "Software",
+    "Valve",
+    "Steam",
+    "DownloadThrottleKbps",
+];
 const SCALE: [&str; 3] = ["InstallConfigStore", "Accessibility", "DesktopUIScale"];
 
 pub fn format_g18(v: f64) -> String {
@@ -46,8 +60,22 @@ pub fn prepare(
     let path = steam_dir.join("config/config.vdf");
     let prev = record.keys_for(FILE);
     let tools = state.compat_tools();
+    let leaves: Vec<(&[&str], String)> = [
+        state
+            .allow_downloads_while_running
+            .map(|allow| (&DOWNLOADS[..], u8::from(allow).to_string())),
+        state
+            .download_speed_limit
+            .map(|kbps| (&SPEED_LIMIT[..], kbps.to_string())),
+        state
+            .desktop_ui_scale
+            .map(|scale| (&SCALE[..], format_g18(scale as f32 as f64))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     let Some((original, mut tree)) = read_tree(&path)? else {
-        if !(tools.is_empty() && state.desktop_ui_scale.is_none() && prev.is_empty()) {
+        if !(tools.is_empty() && leaves.is_empty() && prev.is_empty()) {
             crate::skip(
                 "Steam has not finished its first start, skipping config.vdf, let Steam finish starting and activate again",
             );
@@ -68,8 +96,8 @@ pub fn prepare(
             &[("config", ""), ("name", &name), ("priority", priority)],
         );
     }
-    if let Some(scale) = state.desktop_ui_scale {
-        managed.set_leaf(&mut tree, &SCALE, &format_g18(scale as f32 as f64));
+    for (path, value) in leaves {
+        managed.set_leaf(&mut tree, path, &value);
     }
     managed.revert(&mut tree);
     let delta = Delta::Keys(FILE.into(), managed.finish());
@@ -221,6 +249,40 @@ mod tests {
         assert_eq!(
             fs::read_to_string(steam.join("config/config.vdf")).unwrap(),
             CONFIG
+        );
+    }
+
+    #[test]
+    fn writes_the_download_settings_and_restores_them() {
+        let steam = temp("config-downloads");
+        let before = CONFIG.replace(
+            "\t\t\t\t\"CompatToolMapping\"",
+            "\t\t\t\t\"DownloadThrottleKbps\"\t\t\"5000\"\n\t\t\t\t\"CompatToolMapping\"",
+        );
+        write(&steam.join("config/config.vdf"), &before);
+        let mut record = Record::default();
+        for (extra, allow, limit) in [
+            (
+                r#""allowDownloadsWhileRunning": true, "downloadSpeedLimit": 80000"#,
+                Some("1"),
+                "80000",
+            ),
+            (
+                r#""allowDownloadsWhileRunning": false, "downloadSpeedLimit": 0"#,
+                Some("0"),
+                "0",
+            ),
+            ("", None, "5000"),
+        ] {
+            apply(&steam, extra, &mut record);
+            let text = fs::read_to_string(steam.join("config/config.vdf")).unwrap();
+            assert_eq!(value(&text, &super::DOWNLOADS).as_deref(), allow);
+            assert_eq!(value(&text, &super::SPEED_LIMIT).as_deref(), Some(limit));
+        }
+        assert!(record.keys.is_empty());
+        assert_eq!(
+            fs::read_to_string(steam.join("config/config.vdf")).unwrap(),
+            before
         );
     }
 

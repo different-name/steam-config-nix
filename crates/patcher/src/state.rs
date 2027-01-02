@@ -123,6 +123,10 @@ pub struct State {
     #[serde(default)]
     pub global_compat_tool: Option<CompatTool>,
     #[serde(default)]
+    pub allow_downloads_while_running: Option<bool>,
+    #[serde(default)]
+    pub download_speed_limit: Option<u32>,
+    #[serde(default)]
     pub display_rates_as_bits: Option<bool>,
     #[serde(default)]
     pub desktop_ui_scale: Option<f64>,
@@ -185,6 +189,8 @@ mod tests {
         "notifySend": "/nix/store/y/bin/notify-send",
         "libraryFolders": ["/mnt/games"],
         "globalCompatTool": "GE-Proton",
+        "allowDownloadsWhileRunning": true,
+        "downloadSpeedLimit": 80000,
         "displayRatesAsBits": true,
         "desktopUiScale": 1.25,
         "apps": {
@@ -209,6 +215,8 @@ mod tests {
             state.global_compat_tool,
             Some(CompatTool::Name("GE-Proton".into()))
         );
+        assert_eq!(state.allow_downloads_while_running, Some(true));
+        assert_eq!(state.download_speed_limit, Some(80000));
         assert_eq!(state.desktop_ui_scale, Some(1.25));
         let app = &state.apps[&620];
         assert_eq!(
