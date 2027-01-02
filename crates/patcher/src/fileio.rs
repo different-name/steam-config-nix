@@ -13,7 +13,8 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
-    fs::File::open(dir)?.sync_all()?;
+    // the file is in place by now, so a directory that cannot be synced is no failure
+    let _ = fs::File::open(dir).and_then(|d| d.sync_all());
     Ok(())
 }
 
@@ -63,6 +64,18 @@ mod tests {
         fs::create_dir_all(target.join("inner")).unwrap();
         assert!(write_atomic(&target, b"x").is_err());
         assert!(!dir.join(".target.scn-tmp").exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_directory_that_cannot_be_synced_is_no_failure() {
+        let dir = std::env::temp_dir().join(format!("scn-fileio-sync-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o300)).unwrap();
+        let written = write_atomic(&dir.join("f.vdf"), b"x");
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).unwrap();
+        written.unwrap();
+        assert_eq!(fs::read(dir.join("f.vdf")).unwrap(), b"x");
         fs::remove_dir_all(&dir).unwrap();
     }
 }
