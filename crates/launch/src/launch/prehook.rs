@@ -20,6 +20,7 @@ pub struct State {
 
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub struct Limit {
+    pub name: &'static str,
     pub resource: i32,
     pub soft: u64,
     pub hard: u64,
@@ -72,6 +73,7 @@ pub fn parse_limits(text: &str) -> Vec<Limit> {
             let (name, resource) = LIMITS.iter().find(|(n, _)| line.starts_with(n))?;
             let mut cols = line[name.len()..].split_whitespace();
             Some(Limit {
+                name: *name,
                 resource: *resource,
                 soft: limit_value(cols.next()?)?,
                 hard: limit_value(cols.next()?)?,
@@ -92,7 +94,10 @@ fn current_limit(resource: i32) -> Option<(u64, u64)> {
 pub fn apply_process(process: &Process) {
     if !process.cwd.is_empty() {
         if let Err(e) = std::env::set_current_dir(&process.cwd) {
-            log(format!("preHook cd {}: {e}", process.cwd.to_string_lossy()));
+            log(format!(
+                "cannot change into {} from preHook: {e}, launching from the original directory",
+                process.cwd.to_string_lossy()
+            ));
         }
     }
     if let Some(mask) = process.umask {
@@ -108,8 +113,8 @@ pub fn apply_process(process: &Process) {
         };
         if unsafe { libc::setrlimit(limit.resource as _, &new) } != 0 {
             log(format!(
-                "preHook ulimit {}: {}",
-                limit.resource,
+                "cannot set \"{}\" from preHook: {}",
+                limit.name,
                 std::io::Error::last_os_error()
             ));
         }
@@ -135,7 +140,8 @@ pub fn script(hook: &str, state: &State, fd: i32) -> String {
 }
 
 fn utf8(field: &[u8], what: &str) -> Result<String, String> {
-    String::from_utf8(field.to_vec()).map_err(|_| format!("preHook left {what} that is not UTF-8"))
+    String::from_utf8(field.to_vec())
+        .map_err(|_| format!("preHook left {what} holding text that is not UTF-8"))
 }
 
 pub fn parse(bytes: &[u8]) -> Result<(State, Env, Process), String> {
@@ -285,6 +291,7 @@ mod tests {
                 cwd: "/w".into(),
                 umask: Some(0o077),
                 limits: vec![Limit {
+                    name: "Max open files",
                     resource: libc::RLIMIT_NOFILE as i32,
                     soft: 512,
                     hard: 4096,
@@ -302,16 +309,19 @@ mod tests {
             parse_limits(text),
             [
                 Limit {
+                    name: "Max cpu time",
                     resource: libc::RLIMIT_CPU as i32,
                     soft: inf,
                     hard: inf
                 },
                 Limit {
+                    name: "Max file size",
                     resource: libc::RLIMIT_FSIZE as i32,
                     soft: inf,
                     hard: inf
                 },
                 Limit {
+                    name: "Max realtime timeout",
                     resource: libc::RLIMIT_RTTIME as i32,
                     soft: 200000,
                     hard: inf

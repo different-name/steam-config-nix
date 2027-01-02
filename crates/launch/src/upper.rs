@@ -24,7 +24,7 @@ fn drop(upper: &Path, rel: &str, why: &str) -> Result<(), String> {
     let path = upper.join(rel);
     if fsutil::exists(&path) {
         fsutil::remove_any(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        crate::log(format!("writes: {rel} {why}"));
+        crate::log(format!("writes: {rel}: {why}"));
     }
     Ok(())
 }
@@ -90,10 +90,10 @@ pub fn prepare(
     })
     .map_err(|e| format!("{}: {e}", upper.display()))?;
     for rel in stale {
-        drop(upper, &rel, "dropped, the real file changed")?;
+        drop(upper, &rel, "dropped because the real file changed")?;
     }
     for rel in opaque {
-        crate::log(format!("writes: {rel} no longer hides the real directory"));
+        crate::log(format!("writes: {rel}: no longer hides the real directory"));
     }
     Ok(())
 }

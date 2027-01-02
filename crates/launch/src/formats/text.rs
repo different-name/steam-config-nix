@@ -64,7 +64,7 @@ fn sniff(bytes: &[u8]) -> Result<Encoding, String> {
     match (even, odd) {
         (false, true) => Ok(Encoding::Utf16Le),
         (true, false) => Ok(Encoding::Utf16Be),
-        _ => Err("the file is not text we can edit".into()),
+        _ => Err("the file is not text that can be edited".into()),
     }
 }
 
@@ -94,7 +94,7 @@ pub fn decode(bytes: &[u8]) -> Result<Text, String> {
 fn decode_as(bytes: &[u8], encoding: Encoding) -> Result<String, String> {
     match encoding {
         Encoding::Utf8 => {
-            String::from_utf8(bytes.to_vec()).map_err(|_| "the file is not valid utf-8".into())
+            String::from_utf8(bytes.to_vec()).map_err(|_| "the file is not valid UTF-8".into())
         }
         Encoding::Utf16Le => utf16(bytes, true),
         Encoding::Utf16Be => utf16(bytes, false),

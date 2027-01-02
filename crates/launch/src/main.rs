@@ -28,7 +28,7 @@ fn notify(spec: &Spec, body: &str) {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: steam-config-launch show <app id or attribute name> [-- <command line>]\n       steam-config-launch launch <spec.json> -- <command...>"
+        "usage: steam-config-launch show <app id, slug or attribute name> [-- <command line>]\n       steam-config-launch launch <spec.json> -- <command...>"
     );
     std::process::exit(2);
 }
@@ -40,12 +40,15 @@ fn split_command(args: &[OsString]) -> (&[OsString], &[OsString]) {
     }
 }
 
-fn exec(command: &[OsString]) -> ! {
+fn exec(app: &str, command: &[OsString]) -> ! {
     let Some((bin, rest)) = command.split_first() else {
         usage()
     };
     let err = Command::new(bin).args(rest).exec();
-    log(format!("{}: {err}", bin.to_string_lossy()));
+    log(format!(
+        "{app} was not launched, cannot run {}: {err}",
+        bin.to_string_lossy()
+    ));
     std::process::exit(127);
 }
 
@@ -74,7 +77,7 @@ fn resolve_roots(spec: &Spec) -> BTreeMap<String, PathBuf> {
             Some(root) => {
                 roots.insert(name.clone(), root);
             }
-            None => log(format!("{name}: not found, its files are skipped")),
+            None => log(format!("{name} was not found, skipping its files")),
         }
     }
     roots
@@ -105,7 +108,7 @@ fn launch(spec_path: &Path, command: &[OsString]) -> ! {
         Ok(spec) => spec,
         Err(e) => {
             log(e);
-            exec(command);
+            exec("the game", command);
         }
     };
     match prepare_and_run(&spec, spec_path, command) {
@@ -114,9 +117,9 @@ fn launch(spec_path: &Path, command: &[OsString]) -> ! {
             log(format!("{e}, launching {} without its files", spec.name));
             notify(
                 &spec,
-                &format!("{}: {e}, launched without its files", spec.name),
+                &format!("{} was launched without its files, {e}", spec.name),
             );
-            exec(command);
+            exec(&spec.name, command);
         }
     }
 }
@@ -243,7 +246,7 @@ fn inner(args: &[OsString]) -> ! {
     };
     let spec = spec::load(Path::new(spec_path)).unwrap_or_else(|e| {
         log(e);
-        exec(command)
+        exec("the game", command)
     });
     let roots: BTreeMap<String, PathBuf> = roots_json
         .to_str()
@@ -253,7 +256,7 @@ fn inner(args: &[OsString]) -> ! {
         Ok(data) => data.join("originals"),
         Err(e) => {
             log(e);
-            exec(command)
+            exec(&spec.name, command)
         }
     };
     let mut failures = Vec::new();
@@ -279,7 +282,7 @@ fn inner(args: &[OsString]) -> ! {
             ),
         );
     }
-    exec(command);
+    exec(&spec.name, command);
 }
 
 fn main() {

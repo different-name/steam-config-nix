@@ -50,16 +50,23 @@ pub fn dispatch(argv0: &OsStr, args: &[OsString], steam_app_id: bool) -> Mode {
     }
 }
 
-fn exec(argv: Vec<OsString>, plan: &EnvPlan) -> ! {
+fn exec(argv: Vec<OsString>, plan: &EnvPlan, app: &str) -> ! {
     let mut cmd = Command::new(&argv[0]);
     cmd.args(&argv[1..]);
     let err = plan.apply(&mut cmd).exec();
-    log(format!("{}: {err}", argv[0].to_string_lossy()));
+    log(format!(
+        "{app} was not launched, cannot run {}: {err}",
+        argv[0].to_string_lossy()
+    ));
     std::process::exit(127);
 }
 
-fn plain(cmdline: &str, plan: &EnvPlan) -> ! {
-    exec(vec!["/bin/sh".into(), "-c".into(), cmdline.into()], plan)
+fn plain(cmdline: &str, plan: &EnvPlan, app: &str) -> ! {
+    exec(
+        vec!["/bin/sh".into(), "-c".into(), cmdline.into()],
+        plan,
+        app,
+    )
 }
 
 pub(crate) fn self_exe() -> PathBuf {
@@ -79,7 +86,9 @@ pub fn shell(cmdline: OsString) -> ! {
     let global = match spec::load_global(&dir.join("global.json")) {
         Ok(global) => global,
         Err(e) => {
-            log(format!("{e}, launching without the global env"));
+            log(format!(
+                "{e}, launching without `programs.steam-config.env`"
+            ));
             None
         }
     };
@@ -89,16 +98,16 @@ pub fn shell(cmdline: OsString) -> ! {
     }
 
     let Some(app_id) = app_id else {
-        plain(&cmdline, &plan)
+        plain(&cmdline, &plan, "the game")
     };
     match spec::load_app(&dir.join(format!("{app_id}.json"))) {
         Ok(Some(spec)) => run(spec, plan, cmdline),
-        Ok(None) => plain(&cmdline, &plan),
+        Ok(None) => plain(&cmdline, &plan, &app_id),
         Err(e) => {
-            let msg = format!("{e}, launched without its settings");
+            let msg = format!("{e}, launching {app_id} without its settings");
             log(&msg);
             notify_in(global_notify.as_deref(), &msg, Some(&plan));
-            plain(&cmdline, &plan)
+            plain(&cmdline, &plan, &app_id)
         }
     }
 }
@@ -134,25 +143,28 @@ fn run_winetricks(spec: &LaunchSpec, plan: &EnvPlan, orig: Option<OsString>) {
         } => (want, marker, argv),
     };
     println!("steam-config-nix: applying winetricks verbs: {want}");
-    notify(&format!("Installing winetricks: {want}..."));
+    notify(&format!("installing winetricks verbs: {want}"));
     let mut cmd = Command::new(&argv[0]);
     cmd.args(&argv[1..]);
     match plan.apply(&mut cmd).status() {
         Ok(status) if status.success() => {
             if let Err(e) = std::fs::write(&marker, &want) {
-                log(format!("{}: {e}", marker.display()));
+                log(format!(
+                    "could not write the winetricks marker {}: {e}, verbs will run again on the next launch",
+                    marker.display()
+                ));
             }
-            notify(&format!("winetricks installed: {want}"));
+            notify(&format!("installed winetricks verbs: {want}"));
         }
         Ok(status) => {
             log(format!(
-                "winetricks failed ({status}), continuing to launch"
+                "winetricks failed ({status}), verbs will run again on the next launch"
             ));
             notify(&format!("winetricks failed for {}", spec.name));
         }
         Err(e) => {
             log(format!(
-                "{}: {e}, winetricks failed, continuing to launch",
+                "could not run {}: {e}, winetricks failed",
                 argv[0].to_string_lossy()
             ));
             notify(&format!("winetricks failed for {}", spec.name));
@@ -169,8 +181,8 @@ fn run(spec: LaunchSpec, mut plan: EnvPlan, cmdline: String) -> ! {
         .flatten();
     if let Some(prefix) = &spec.prefix_path {
         if let Err(refused) = prefix::prepare(prefix) {
-            log(refused.log_line());
-            notify_in(notify_send, &refused.notification(), Some(&plan));
+            log(refused.log_line(&spec.name));
+            notify_in(notify_send, &refused.notification(&spec.name), Some(&plan));
             std::process::exit(1);
         }
         plan.set(COMPAT_DATA, prefix, "prefixPath");
@@ -191,24 +203,18 @@ fn run(spec: LaunchSpec, mut plan: EnvPlan, cmdline: String) -> ! {
                 prehook::apply_process(&process);
             }
             Ok(prehook::Outcome::Exited(code)) => {
-                log(format!(
-                    "preHook exited with {code}, {} not launched",
-                    spec.name
-                ));
+                let msg = format!("{} was not launched, preHook exited with {code}", spec.name);
+                log(&msg);
                 if code != 0 {
-                    notify_in(
-                        notify_send,
-                        &format!("preHook for {} exited with {code}, not launched", spec.name),
-                        Some(&plan),
-                    );
+                    notify_in(notify_send, &msg, Some(&plan));
                 }
                 std::process::exit(code);
             }
             Err(e) => {
-                log(format!("{e}, {} not launched", spec.name));
+                log(format!("{} was not launched, {e}", spec.name));
                 notify_in(
                     notify_send,
-                    &format!("preHook for {} failed, not launched", spec.name),
+                    &format!("{} was not launched, preHook failed", spec.name),
                     Some(&plan),
                 );
                 std::process::exit(127);
@@ -231,7 +237,7 @@ fn run(spec: LaunchSpec, mut plan: EnvPlan, cmdline: String) -> ! {
             parts.push(format!("scope {unit}"));
         } else {
             let msg = format!(
-                "No systemd user manager, launching {} without a scope",
+                "no systemd user manager is reachable, launching {} without a scope",
                 spec.name
             );
             log(&msg);
@@ -258,15 +264,11 @@ fn run(spec: LaunchSpec, mut plan: EnvPlan, cmdline: String) -> ! {
         cmdline: &command,
     });
     if parts.is_empty() {
-        log(format!("{}: launching", spec.name));
+        log(format!("launching {}", spec.name));
     } else {
-        log(format!(
-            "{}: launching with {}",
-            spec.name,
-            parts.join(", ")
-        ));
+        log(format!("launching {} with {}", spec.name, parts.join(", ")));
     }
-    exec(chain::argv(links), &plan)
+    exec(chain::argv(links), &plan, &spec.name)
 }
 
 #[cfg(test)]

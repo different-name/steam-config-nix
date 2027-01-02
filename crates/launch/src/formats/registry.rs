@@ -114,7 +114,7 @@ fn apply_with(
     let text = if existing.iter().all(|b| b.is_ascii_whitespace()) {
         "WINE REGISTRY Version 2\n\n".to_string()
     } else {
-        String::from_utf8(existing.to_vec()).map_err(|_| "the registry file is not utf-8")?
+        String::from_utf8(existing.to_vec()).map_err(|_| "the registry file is not UTF-8")?
     };
     let (mut header, mut sections) = parse(&text);
     let keys = content
@@ -166,7 +166,7 @@ fn apply_with(
 fn dword(n: &serde_json::Number) -> Result<u32, String> {
     n.as_u64()
         .and_then(|v| u32::try_from(v).ok())
-        .ok_or_else(|| format!("{n} is outside the 0 to 4294967295 range of a registry dword"))
+        .ok_or_else(|| format!("{n} is outside 0 to 4294967295, the range of a registry dword"))
 }
 
 fn render_plain(name: &str, value: &Value) -> Result<(String, String), String> {

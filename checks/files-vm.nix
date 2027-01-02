@@ -199,7 +199,7 @@ let
     export XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus XDG_DATA_HOME=/home/alice/scope SteamAppId=4001
     out=$(scope/steam-config-nix/launch-shell 'set -e; if grep -q app-steam- /proc/self/cgroup; then exit 1; fi; echo "scope=''${STEAM_LAUNCH_WRAPPER_SCOPE-unset}"' 2>err)
     test "$out" = scope=unset
-    grep -q 'No systemd user manager, launching VM test without a scope' err
+    grep -q 'no systemd user manager is reachable, launching VM test without a scope' err
     echo "no scope passed"
   '';
   script = pkgs.writeShellScript "files-vm-test" ''

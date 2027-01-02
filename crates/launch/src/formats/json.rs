@@ -19,7 +19,7 @@ fn indent(text: &str) -> String {
 }
 
 pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
-    let (bom, text) = super::utf8(existing, "json file")?;
+    let (bom, text) = super::utf8(existing, "json")?;
     let mut root = if text.trim().is_empty() {
         Value::Object(Map::new())
     } else {
@@ -27,7 +27,7 @@ pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
     };
     let base = root
         .as_object_mut()
-        .ok_or("the json file has no object at its root to merge keys into")?;
+        .ok_or("there is no object at the root to merge keys into")?;
     let incoming = content.as_object().ok_or("content must be a table")?;
     merge(base, incoming);
     let indent = indent(&text);

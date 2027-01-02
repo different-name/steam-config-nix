@@ -6,21 +6,25 @@ pub enum Refused {
 }
 
 impl Refused {
-    pub fn log_line(&self) -> String {
+    pub fn log_line(&self, app: &str) -> String {
         match self {
             Refused::ParentMissing(parent) => {
-                format!("prefixPath parent {parent} does not exist, refusing to create it")
+                format!("{app} was not launched, prefixPath parent {parent} does not exist")
             }
-            Refused::Create(err) => err.clone(),
+            Refused::Create(err) => {
+                format!("{app} was not launched, could not create the prefixPath {err}")
+            }
         }
     }
 
-    pub fn notification(&self) -> String {
+    pub fn notification(&self, app: &str) -> String {
         match self {
             Refused::ParentMissing(parent) => {
-                format!("prefixPath parent {parent} is missing, is the drive mounted?")
+                format!("{app} was not launched, prefixPath parent {parent} does not exist")
             }
-            Refused::Create(err) => err.clone(),
+            Refused::Create(err) => {
+                format!("{app} was not launched, could not create the prefixPath {err}")
+            }
         }
     }
 }

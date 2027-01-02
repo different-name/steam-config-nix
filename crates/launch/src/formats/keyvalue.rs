@@ -31,7 +31,7 @@ fn set_all(root: &mut Node, content: &Value, prefix: &mut Vec<String>) -> Result
 }
 
 pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
-    let (bom, text) = super::utf8(existing, "keyvalues file")?;
+    let (bom, text) = super::utf8(existing, "keyvalues")?;
     let mut root = if text.trim().is_empty() {
         Node::block("")
     } else {

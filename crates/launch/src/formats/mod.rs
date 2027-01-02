@@ -19,7 +19,7 @@ pub fn utf8(existing: &[u8], what: &str) -> Result<(bool, String), String> {
     };
     String::from_utf8(body.to_vec())
         .map(|text| (bom, text))
-        .map_err(|_| format!("the {what} is not utf-8"))
+        .map_err(|_| format!("the {what} file is not UTF-8"))
 }
 
 pub fn with_bom(bom: bool, mut out: Vec<u8>) -> Vec<u8> {

@@ -101,7 +101,7 @@ fn scan(lines: &[Line]) -> Result<(Index, BTreeMap<String, usize>), String> {
         // an unparsed header would put the keys under it into the section above
         if body.trim_start().starts_with('[') {
             return Err(format!(
-                "{} is not a section header we can edit around",
+                "\"{}\" is not a section header that can be edited around",
                 body.trim()
             ));
         }
@@ -112,7 +112,7 @@ fn scan(lines: &[Line]) -> Result<(Index, BTreeMap<String, usize>), String> {
         };
         // a deeper indented line continues the value above it, so it is not ours to edit
         if previous_indent.is_some_and(|p| e.indent > p) {
-            return Err(format!("{} continues the line above it", body.trim()));
+            return Err(format!("\"{}\" continues the line above it", body.trim()));
         }
         previous_indent = Some(e.indent);
         structured = true;
@@ -122,7 +122,7 @@ fn scan(lines: &[Line]) -> Result<(Index, BTreeMap<String, usize>), String> {
             .push(index);
     }
     if !structured && content {
-        return Err("the file has no ini sections or keys to merge into".into());
+        return Err("there are no ini sections or keys to merge into".into());
     }
     Ok((entries, section_end))
 }
@@ -143,7 +143,7 @@ pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
     for (section_name, values) in sections {
         let values = values
             .as_object()
-            .ok_or(format!("{section_name} is not a table of ini keys"))?;
+            .ok_or(format!("section {section_name} is not a table of ini keys"))?;
         for (key, value) in values {
             let rendered = renderings(section_name, key, value)?;
             let found = entries
@@ -169,7 +169,7 @@ pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
                     // a header that does not read back never matches, so the section would be appended again every run
                     if section(&format!("[{section_name}]")).as_deref() != Some(section_name) {
                         return Err(format!(
-                            "{section_name} cannot be written as an ini section"
+                            "section {section_name} cannot be written as an ini section"
                         ));
                     }
                     match new_sections
