@@ -20,6 +20,8 @@ let
       enable = true;
       env.PROTON_ENABLE_WAYLAND = 1;
       defaultCompatTool = "GE-Proton";
+      allowDownloadsWhileRunning = false;
+      downloadSpeedLimit = 80000;
       desktopUiScale = 1.25;
       desktopEntries.enable = true;
       libraryFolders = [ "/mnt/games" ];
@@ -183,6 +185,8 @@ let
     notifySend = lib.getExe' pkgs.libnotify "notify-send";
     globalCompatTool = "GE-Proton";
     libraryFolders = [ "/mnt/games" ];
+    allowDownloadsWhileRunning = false;
+    downloadSpeedLimit = 80000;
     desktopUiScale = 1.25;
     apps = {
       "105600" = {

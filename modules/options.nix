@@ -134,6 +134,24 @@ in
       '';
     };
 
+    allowDownloadsWhileRunning = lib.mkOption {
+      type = with types; nullOr bool;
+      default = null;
+      example = true;
+      description = ''
+        Whether to allow downloads while an app runs, as in Settings > Downloads. If `null`, the setting in Steam isn't changed. Apps can override this with their own `allowDownloadsWhileRunning`.
+      '';
+    };
+
+    downloadSpeedLimit = lib.mkOption {
+      type = with types; nullOr (ints.between 0 100000000);
+      default = null;
+      example = 80000;
+      description = ''
+        Download speed limit in kilobits per second, as in Settings > Downloads, where `0` is no limit. If `null`, the setting in Steam isn't changed.
+      '';
+    };
+
     displayRatesAsBits = lib.mkOption {
       type = with types; nullOr bool;
       default = null;
