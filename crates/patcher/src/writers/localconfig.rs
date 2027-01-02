@@ -30,7 +30,8 @@ pub fn prepare(
         state
             .shortcuts
             .iter()
-            .map(|(id, s)| (id.to_string(), s.overlay, None)),
+            // steam keys a shortcut by its id as a signed number here, and only here
+            .map(|(id, s)| ((*id as i32).to_string(), s.overlay, None)),
     );
     let Some((original, mut tree)) = read_tree(&path)? else {
         let configured = state.display_rates_as_bits.is_some()
@@ -184,7 +185,7 @@ mod tests {
                 &[
                     "UserLocalConfigStore",
                     "apps",
-                    "4132570534",
+                    "-162396762",
                     "OverlayAppEnable"
                 ]
             )
@@ -250,7 +251,7 @@ mod tests {
                 &[
                     "UserLocalConfigStore",
                     "apps",
-                    "4132570534",
+                    "-162396762",
                     "OverlayAppEnable"
                 ]
             )
@@ -297,5 +298,50 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    fn overlay_of(text: &str, id: &str) -> Option<String> {
+        value(
+            text,
+            &["UserLocalConfigStore", "apps", id, "OverlayAppEnable"],
+        )
+    }
+
+    #[test]
+    fn a_shortcut_is_keyed_by_its_signed_id() {
+        for (id, signed) in [
+            ("2147483647", "2147483647"),
+            ("2147483648", "-2147483648"),
+            ("4294967295", "-1"),
+        ] {
+            let steam = temp(&format!("localconfig-signed-{id}"));
+            let path = steam.join("userdata/1/config/localconfig.vdf");
+            write(&path, LOCALCONFIG);
+            let extra = format!(
+                r#""shortcuts": {{"{id}": {{"name": "p", "exe": "/e", "dir": "/d", "overlay": false}}}}"#
+            );
+            let mut record = Record::default();
+            assert!(apply(&steam, &extra, &mut record));
+            let text = fs::read_to_string(&path).unwrap();
+            assert_eq!(overlay_of(&text, signed).as_deref(), Some("0"));
+            assert_eq!(text.matches("OverlayAppEnable").count(), 1);
+            assert!(!apply(&steam, &extra, &mut record));
+        }
+    }
+
+    #[test]
+    fn a_shortcut_recorded_under_its_unsigned_id_moves_to_the_signed_one() {
+        let steam = temp("localconfig-unsigned");
+        let path = steam.join("userdata/1/config/localconfig.vdf");
+        write(&path, LOCALCONFIG);
+        let unsigned = r#""apps": {"4132570534": {"overlay": false}}"#;
+        let shortcut = r#""shortcuts": {"4132570534": {"name": "p", "exe": "/e", "dir": "/d", "overlay": false}}"#;
+        let mut record = Record::default();
+        assert!(apply(&steam, unsigned, &mut record));
+        assert!(apply(&steam, shortcut, &mut record));
+        let text = fs::read_to_string(&path).unwrap();
+        assert_eq!(overlay_of(&text, "4132570534"), None);
+        assert_eq!(overlay_of(&text, "-162396762").as_deref(), Some("0"));
+        assert_eq!(record.keys.len(), 1);
     }
 }

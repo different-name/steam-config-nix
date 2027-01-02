@@ -191,6 +191,8 @@ let
     absent 'user_tool' "$config"
     present '"displayratesasbits"\s*"1"' "$local"
     present '"OverlayAppEnable"\s*"0"' "$local"
+    present '^\s*"-162396762"' "$local"
+    absent '^\s*"4132570534"' "$local"
     present '"LaunchOptions"\s*""' "$local"
     present '"BetaKey"\s*"prerelease"' "$manifest"
     present '"path"\s*"/home/alice/lib2"' "$folders"
