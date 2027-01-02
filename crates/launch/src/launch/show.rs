@@ -3,7 +3,7 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 use super::cmdline::{self, quote};
-use super::env::EnvPlan;
+use super::env::{self, EnvPlan};
 use super::spec::{self, GlobalSpec, Kind, LaunchSpec};
 use super::{COMPAT_DATA, apply_spec_env, chain, prefix, scope, winetricks};
 
@@ -48,6 +48,10 @@ fn env_section(out: &mut String, plan: &EnvPlan) {
             Some(v) => (
                 format!("{name}={}", v.to_string_lossy()),
                 e.source.to_string(),
+            ),
+            None if e.source == env::OVERLAY_SOURCE && e.name == env::PRELOAD => (
+                name.into_owned(),
+                format!("{}, without {}", e.source, env::OVERLAY_LIB),
             ),
             None => (name.into_owned(), format!("{}, unset", e.source)),
         };
@@ -107,7 +111,7 @@ pub fn render(view: View) -> String {
     };
     let _ = writeln!(out, "{}, {kind} {}", spec.name, spec.app_id);
     row(&mut out, "spec", view.spec_path.display());
-    let mut plan = EnvPlan::with_base(Vec::new());
+    let mut plan = EnvPlan::with_base(vec![(env::PRELOAD.into(), env::OVERLAY_LIB.into())]);
     global_rows(&mut out, &view.global, &mut plan);
 
     apply_spec_env(&mut plan, spec);
@@ -454,6 +458,34 @@ exec chain
         assert!(!out.contains("systemd-run"));
         assert!(!out.contains("  global "));
         assert!(out.contains("command line\n  X=1 game -r -a 'two words'\n"));
+    }
+
+    #[test]
+    fn dropped_overlay() {
+        let show = |text: &str| {
+            render(View {
+                exe: Path::new("/data/launch-shell"),
+                spec_path: Path::new("/data/launch/4132570534.json"),
+                spec: &spec::parse_app(text).unwrap(),
+                global: Global {
+                    path: Path::new("/data/launch/global.json"),
+                    spec: Ok(None),
+                },
+                cmdline: "%command%",
+                probe: false,
+                pid: "<pid>",
+            })
+        };
+        let rows = format!(
+            "  {:<50} overlay, without gameoverlayrenderer.so\n  {:<50} overlay, unset\n  {:<50} env\n",
+            "LD_PRELOAD", "ENABLE_VK_LAYER_VALVE_steam_overlay_1", "SCN_APP=probe"
+        );
+        let dropped = PROBE.replace(
+            "\"files\": null",
+            "\"files\": null, \"dropSteamOverlay\": true",
+        );
+        assert!(show(&dropped).contains(&format!("in the order applied\n{rows}")));
+        assert!(!show(PROBE).contains("LD_PRELOAD"));
     }
 
     #[test]

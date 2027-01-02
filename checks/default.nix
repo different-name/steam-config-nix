@@ -405,6 +405,17 @@ let
     };
   };
   slugApp = slugSet.programs.steam-config.nonSteamApps."!!!";
+  overlayApps =
+    (slugEval {
+      off = {
+        target = "/opt/off";
+        overlay = false;
+      };
+      on = {
+        target = "/opt/on";
+        overlay = true;
+      };
+    }).programs.steam-config.nonSteamApps;
   slugDuplicate = slugEval {
     a = {
       target = "/opt/a";
@@ -669,6 +680,9 @@ in
       quoted.programs.steam-config.apps."620".launchSpec.name == "Portal \"2\" $HOME `id` (620)"
     ) "the display name reaches the launch spec verbatim";
     assert lib.assertMsg (
+      overlayApps.off.launchSpec.dropSteamOverlay && overlayApps.on.launchSpec == null
+    ) "a non-Steam app with nothing but the overlay off gets a launch spec";
+    assert lib.assertMsg (
       launchShellTarget == lib.getExe launch
     ) "the launch shell links the launch package";
     assert lib.assertMsg (lib.all (r: lib.elem r eval.systemd.tmpfiles.rules) [
@@ -733,6 +747,16 @@ in
     export SteamAppId=4132570534
     expect "$($shell 'echo "$SCN_APP"')" probe
 
+    steam=/s/ubuntu12_32/gameoverlayrenderer.so:/s/ubuntu12_64/gameoverlayrenderer.so
+    overlay() {
+      LD_PRELOAD=$1 ENABLE_VK_LAYER_VALVE_steam_overlay_1=1 $shell \
+        'printf "%s|%s\n" "''${LD_PRELOAD-unset}" "''${ENABLE_VK_LAYER_VALVE_steam_overlay_1-unset}" #' 2>/dev/null
+    }
+    expect "$(overlay $steam)" "unset|unset"
+    expect "$(overlay $steam:/g/other.so)" "/g/other.so|unset"
+    export SteamAppId=105600
+    expect "$(overlay $steam)" "$steam|1"
+
     alt=$PWD/alt/steam-config-nix
     mkdir -p $alt/launch $PWD/prefixes
     touch $alt/state.json
@@ -769,6 +793,9 @@ in
 
     spec 7 '{preHook: "export HOOK=1\ncmdline=\"printf %s- edited $HOOK\"\nargs+=(\"two words\")", shell: "${bash}", args: ["-a"]}'
     expect "$($shell 'printf x')" "edited-1--a-two words-"
+
+    spec 7 '{dropSteamOverlay: true, preHook: "cmdline=\"printf %s ''${LD_PRELOAD-unset}\"", shell: "${bash}"}'
+    expect "$(LD_PRELOAD=$steam $shell x 2>/dev/null)" unset
 
     spec 7 '{env: {DROP: null, KEEP: "k"}, dllOverrides: {d3d9: "disabled", winhttp: "n,b"}}'
     expect "$(DROP=1 WINEDLLOVERRIDES=old $shell 'echo "''${DROP-unset} $KEEP $WINEDLLOVERRIDES"')" "unset k d3d9=;winhttp=n,b"
@@ -816,6 +843,8 @@ in
     ${jq} -e '.winetricks.verbs == ["corefonts"] and .winetricks.bwrap == null' ${specQuoted}
     ${jq} -e '.notifySend | startswith("/nix/store/")' ${specQuoted}
     ${jq} -e '.wrappers == [] and .envProgram == "${lib.getExe' pkgs.coreutils "env"}"' ${specQuoted}
+    ${jq} -e '.dropSteamOverlay == false' ${spec105600}
+    ${jq} -e '.dropSteamOverlay' ${launchTree}/4132570534.json
     touch $out
   '';
 

@@ -32,8 +32,12 @@ let
   drv = types.addCheck types.package lib.isDerivation;
   appPath = "programs.steam-config.${if isSteam then "apps" else "nonSteamApps"}.${name}";
 
+  # steam ignores its own setting for a shortcut
+  dropSteamOverlay = !isSteam && config.overlay == false;
+
   hasOptions =
-    config.env != { }
+    dropSteamOverlay
+    || config.env != { }
     || config.wrappers != [ ]
     || config.args != [ ]
     || config.preHook != ""
@@ -94,6 +98,7 @@ let
       else
         null;
     files = if config.filesSpec == null then null else "${config.filesSpec}";
+    inherit dropSteamOverlay;
   };
 in
 {

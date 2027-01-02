@@ -34,6 +34,8 @@ pub struct LaunchSpec {
     pub env_program: Option<PathBuf>,
     pub scope: Option<Scope>,
     pub files: Option<PathBuf>,
+    #[serde(default)]
+    pub drop_steam_overlay: bool,
 }
 
 #[derive(Deserialize, Debug)]
@@ -223,6 +225,7 @@ pub mod tests {
         let probe = parse_app(PROBE).unwrap();
         assert_eq!(probe.kind, Kind::NonSteam);
         assert_eq!(probe.app_id, 4132570534);
+        assert!(!probe.drop_steam_overlay);
         let global =
             parse_global(r#"{ "version": 1, "notifySend": null, "env": { "A": "1" } }"#).unwrap();
         assert_eq!(global.env["A"].as_deref(), Some("1"));

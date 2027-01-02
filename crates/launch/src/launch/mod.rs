@@ -113,6 +113,9 @@ pub fn shell(cmdline: OsString) -> ! {
 }
 
 pub fn apply_spec_env(plan: &mut EnvPlan, spec: &LaunchSpec) {
+    if spec.drop_steam_overlay {
+        env::drop_steam_overlay(plan);
+    }
     plan.extend(&spec.env, "env");
     if let Some(dlls) = env::dll_overrides(&spec.dll_overrides) {
         plan.set("WINEDLLOVERRIDES", dlls, "dllOverrides");
@@ -382,6 +385,48 @@ mod tests {
                 (scope::STEAM_SCOPE.into(), s("0"), "systemd"),
             ]
         );
+    }
+
+    #[test]
+    fn user_env_beats_dropped_overlay() {
+        let steam = || {
+            EnvPlan::with_base(vec![
+                (env::PRELOAD.into(), "/s/gameoverlayrenderer.so".into()),
+                (env::OVERLAY_LAYER.into(), "1".into()),
+            ])
+        };
+        let values = |plan: &EnvPlan| {
+            [env::PRELOAD, env::OVERLAY_LAYER]
+                .map(|name| plan.get(name).map(|v| v.into_string().unwrap()))
+        };
+        let set = |preload: &str, layer: &str| [Some(preload.to_string()), Some(layer.to_string())];
+        let user = std::collections::BTreeMap::from([
+            (
+                env::PRELOAD.to_string(),
+                Some("/u/gameoverlayrenderer.so".to_string()),
+            ),
+            (env::OVERLAY_LAYER.to_string(), Some("2".to_string())),
+        ]);
+        let mut spec = spec::parse_app(spec::tests::PROBE).unwrap();
+
+        let mut plan = steam();
+        apply_spec_env(&mut plan, &spec);
+        assert_eq!(values(&plan), set("/s/gameoverlayrenderer.so", "1"));
+
+        spec.drop_steam_overlay = true;
+        let mut plan = steam();
+        apply_spec_env(&mut plan, &spec);
+        assert_eq!(values(&plan), [None, None]);
+
+        let mut plan = steam();
+        plan.extend(&user, "global");
+        apply_spec_env(&mut plan, &spec);
+        assert_eq!(values(&plan), set("/u/gameoverlayrenderer.so", "2"));
+
+        spec.env = user;
+        let mut plan = steam();
+        apply_spec_env(&mut plan, &spec);
+        assert_eq!(values(&plan), set("/u/gameoverlayrenderer.so", "2"));
     }
 
     #[test]

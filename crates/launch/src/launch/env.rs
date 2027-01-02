@@ -1,9 +1,14 @@
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
-use std::os::unix::ffi::OsStrExt;
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::process::Command;
 
 use crate::notify::log;
+
+pub const PRELOAD: &str = "LD_PRELOAD";
+pub const OVERLAY_LAYER: &str = "ENABLE_VK_LAYER_VALVE_steam_overlay_1";
+pub const OVERLAY_LIB: &str = "gameoverlayrenderer.so";
+pub const OVERLAY_SOURCE: &str = "overlay";
 
 pub struct Entry {
     pub name: OsString,
@@ -97,6 +102,28 @@ impl EnvPlan {
     }
 }
 
+fn without_overlay(preload: &OsStr) -> Option<OsString> {
+    let kept: Vec<&[u8]> = preload
+        .as_bytes()
+        .split(|b| matches!(b, b':' | b' '))
+        .filter(|e| !e.is_empty())
+        .filter(|e| e.rsplit(|b| *b == b'/').next() != Some(OVERLAY_LIB.as_bytes()))
+        .collect();
+    (!kept.is_empty()).then(|| OsString::from_vec(kept.join(&b':')))
+}
+
+pub fn drop_steam_overlay(plan: &mut EnvPlan) {
+    let changed = |plan: &EnvPlan, name: &str| plan.entries.iter().any(|e| e.name == name);
+    if !changed(plan, PRELOAD) {
+        if let Some(preload) = plan.get(PRELOAD) {
+            plan.push(PRELOAD, without_overlay(&preload), OVERLAY_SOURCE);
+        }
+    }
+    if !changed(plan, OVERLAY_LAYER) {
+        plan.push(OVERLAY_LAYER, None, OVERLAY_SOURCE);
+    }
+}
+
 pub fn dll_overrides(dlls: &BTreeMap<String, String>) -> Option<String> {
     if dlls.is_empty() {
         return None;
@@ -130,6 +157,33 @@ mod tests {
             .collect();
         assert_eq!(dll_overrides(&dlls).as_deref(), Some("d3d9=;winhttp=n,b"));
         assert_eq!(dll_overrides(&BTreeMap::new()), None);
+    }
+
+    #[test]
+    fn overlay_leaves_preload() {
+        let cases = [
+            (
+                "/s/ubuntu12_32/gameoverlayrenderer.so:/s/ubuntu12_64/gameoverlayrenderer.so",
+                None,
+            ),
+            (
+                ":/s/32/gameoverlayrenderer.so /g/a.so:/s/64/gameoverlayrenderer.so b.so",
+                Some("/g/a.so:b.so"),
+            ),
+            ("gameoverlayrenderer.so", None),
+            ("", None),
+            (
+                "/g/libgameoverlayrenderer.so:/gameoverlayrenderer.so/a.so",
+                Some("/g/libgameoverlayrenderer.so:/gameoverlayrenderer.so/a.so"),
+            ),
+        ];
+        for (preload, want) in cases {
+            assert_eq!(
+                without_overlay(OsStr::new(preload)),
+                want.map(OsString::from),
+                "{preload:?}"
+            );
+        }
     }
 
     #[test]
