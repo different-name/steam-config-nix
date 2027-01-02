@@ -1,0 +1,221 @@
+/* angular scopes its rules with an attribute, so some of these need !important to win */
+:root {
+  color-scheme: dark;
+  --c-page: var(--base);
+  --c-card: var(--box);
+  --c-card-secondary: var(--surface1);
+  --c-primary: var(--accent);
+  --c-primary-l: var(--accent);
+  --c-primary-d: var(--hover);
+  --c-accent: var(--accent);
+  --c-accent-l: var(--accent);
+  --c-accent-d: var(--accent);
+  --c-secondary: var(--on-fill);
+  --c-gray: var(--surface1);
+  --c-good: var(--green);
+  --c-danger: var(--red);
+  --f-color: var(--text);
+  --f-family: var(--sans);
+  --f-family-mono: var(--mono);
+  --f-weight-bold: 600;
+  --f-size: 14px;
+  --f-size-small: 12px;
+  --f-size-mono: 14px;
+}
+
+body {
+  line-height: 21px;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+app-root header {
+  height: 64px;
+  border-bottom-width: 1px !important;
+  background: var(--crust) !important;
+}
+
+app-root header h1 {
+  font: 600 16px/24px var(--mono) !important;
+}
+
+app-root .card {
+  border: 0 !important;
+  border-radius: var(--radius) !important;
+}
+
+/* the app's own header is sticky at z-index 10, and only clears well above it */
+.scn-back {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  color: var(--text);
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.scn-back:hover {
+  background: var(--hover);
+}
+
+app-root label > span {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+app-root input[type="text"] {
+  height: 32px;
+  padding: 5px 12px !important;
+  border: 1px solid var(--surface1) !important;
+  border-radius: var(--radius) !important;
+  background: var(--mantle) !important;
+  box-shadow: inset 0 1px 0 0 var(--crust);
+}
+
+app-root input[type="text"]:focus {
+  border-color: var(--accent) !important;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+app-root aside li a {
+  border: 0 !important;
+  border-radius: var(--radius) !important;
+  padding: 5px 8px !important;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+
+/* the list cuts off anything outside of its rows */
+app-root aside li a:focus-visible {
+  outline-offset: -2px;
+}
+
+app-root aside .scroll:not(:has(li))::after {
+  content: "No results found.";
+  color: var(--subtext1);
+}
+
+app-root aside li a:hover {
+  background: var(--hover) !important;
+}
+
+app-root aside li a.active {
+  background: var(--surface1) !important;
+}
+
+app-root aside li a.active code {
+  font-weight: 600;
+}
+
+.typography h2 {
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.typography h2 code {
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+
+.typography th {
+  color: var(--subtext1);
+  font-weight: 600 !important;
+}
+
+.typography a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.typography a:hover {
+  text-decoration: underline;
+}
+
+.typography code {
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius);
+  background: var(--surface0);
+  font-size: 85%;
+}
+
+.typography pre code {
+  background: var(--surface0);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+app-root main footer {
+  color: var(--subtext1);
+  font-size: 12px;
+}
+
+/* an option of the top module has no file to link to */
+.typography tr:has(a[href=""]) {
+  display: none;
+}
+
+.typography td a,
+app-root main footer a {
+  border-bottom: 0 !important;
+}
+
+.typography td a {
+  color: var(--accent) !important;
+}
+
+.typography pre :is(.variable, .variable-parameter, .property) {
+  color: var(--text);
+}
+
+.typography pre [class^="string"] {
+  color: var(--green);
+}
+
+.typography pre :is(.number, .variable-builtin) {
+  color: var(--peach);
+}
+
+.typography pre .keyword {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.typography pre .operator {
+  color: var(--sky);
+}
+
+.typography pre [class^="punctuation"] {
+  color: var(--overlay2);
+}
+
+.typography pre .punctuation-special {
+  color: var(--pink);
+}
+
+.typography pre .comment {
+  color: var(--overlay2);
+  font-style: italic;
+}
+
+@media (max-width: 800px) {
+  app-root app-options {
+    grid-template: "aside" min-content "main" 1fr / minmax(0, 1fr) !important;
+  }
+
+  app-root aside {
+    position: static !important;
+    height: 40dvh !important;
+  }
+
+  .typography :is(table, tbody, tr, th, td) {
+    display: block;
+    text-align: left !important;
+  }
+}

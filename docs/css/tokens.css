@@ -1,0 +1,67 @@
+@font-face {
+  font-family: "Onest";
+  src: url("@fonts@/onest-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono";
+  src: url("@fonts@/maple-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono";
+  src: url("@fonts@/maple-mono-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono";
+  src: url("@fonts@/maple-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* catppuccin mocha */
+:root {
+  --crust: #11111b;
+  --mantle: #181825;
+  --base: #1e1e2e;
+  --box: #262637;
+  --surface0: #313244;
+  --surface1: #45475a;
+  --surface2: #585b70;
+  --overlay0: #6c7086;
+  --overlay2: #9399b2;
+  --hover: #7f849c4d;
+  --text: #cdd6f4;
+  --subtext1: #bac2de;
+  --subtext0: #a6adc8;
+  --accent: #cba6f7;
+  --on-fill: #1e1e2e;
+  --red: #f38ba8;
+  --green: #a6e3a1;
+  --yellow: #f9e2af;
+  --peach: #fab387;
+  --pink: #f5c2e7;
+  --blue: #89b4fa;
+  --sky: #89dceb;
+  --teal: #94e2d5;
+  --diff-added: #a6e3a133;
+  --diff-removed: #f38ba833;
+  --shadow-floating:
+    0 0 0 1px #45475a, 0 6px 12px -3px #11111b, 0 6px 18px 0 #11111b;
+  --radius: 5px;
+  --sans: "Onest", system-ui, sans-serif;
+  --mono: "Maple Mono", ui-monospace, monospace;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-fill);
+}

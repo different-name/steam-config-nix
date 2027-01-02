@@ -1,0 +1,359 @@
+/* hextra takes its colours, fonts and corners from these, dark mode reads the gray ramp backwards */
+:root {
+  --hx-default-font-family: var(--sans);
+  --hx-default-mono-font-family: var(--mono);
+  --hx-font-mono: var(--mono);
+  --hx-radius-sm: var(--radius);
+  --hx-radius-md: var(--radius);
+  --hx-radius-lg: var(--radius);
+  --hx-radius-xl: var(--radius);
+
+  --primary-hue: 267deg;
+  --primary-saturation: 84%;
+  --primary-lightness: 90%;
+
+  --hx-color-white: var(--base);
+  --hx-color-black: var(--crust);
+  --hx-color-dark: var(--base);
+  --hx-color-slate-100: var(--text);
+  --hx-color-slate-900: var(--text);
+
+  --hx-color-gray-50: var(--text);
+  --hx-color-gray-100: var(--text);
+  --hx-color-gray-200: var(--text);
+  --hx-color-gray-300: var(--text);
+  --hx-color-gray-400: var(--subtext1);
+  --hx-color-gray-500: var(--subtext1);
+  --hx-color-gray-600: var(--surface1);
+  --hx-color-gray-700: var(--surface1);
+  --hx-color-gray-800: var(--surface0);
+  --hx-color-gray-900: var(--mantle);
+  --hx-color-neutral-50: var(--text);
+  --hx-color-neutral-200: var(--text);
+  --hx-color-neutral-400: var(--subtext1);
+  --hx-color-neutral-700: var(--surface1);
+  --hx-color-neutral-800: var(--surface1);
+  --hx-color-neutral-900: var(--base);
+}
+
+:is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* top bar */
+.hextra-nav-container-blur.hextra-nav-container-blur {
+  background: var(--crust) !important;
+  backdrop-filter: none;
+  box-shadow: inset 0 -1px var(--surface1);
+}
+
+.hextra-nav-container nav > a {
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.hextra-nav-container nav > a:hover {
+  background: var(--hover);
+  opacity: 1;
+}
+
+.hextra-nav-container nav > a:first-child {
+  background: none;
+  font: 600 16px/24px var(--mono);
+}
+
+.hextra-search-input.hextra-search-input {
+  height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--surface1);
+  background: none;
+  color: var(--text);
+}
+
+.hextra-search-input::placeholder {
+  color: var(--subtext1);
+}
+
+.hextra-search-input.hextra-search-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.hextra-search-input + kbd {
+  height: 16px;
+  margin: 0;
+  padding: 0 3px;
+  border-color: var(--subtext1);
+  background: none;
+  color: var(--subtext1);
+  font: 400 12px/12px var(--mono);
+}
+
+.hextra-search-results.hextra-search-results {
+  border: 0;
+  background: var(--base);
+  box-shadow: var(--shadow-floating);
+}
+
+.hextra-search-wrapper .hextra-search-prefix {
+  border-color: var(--surface1);
+  color: var(--subtext0);
+}
+
+.hextra-search-wrapper li .hextra-search-active {
+  border-color: transparent;
+  background: var(--hover);
+}
+
+.hextra-search-wrapper .hextra-search-match {
+  color: var(--accent);
+}
+
+/* sidebar and the list of headings, the section itself is a link to nowhere in the phone's menu */
+.hextra-sidebar-item > a[href=""] {
+  font: 600 14px/21px var(--mono);
+  pointer-events: none;
+}
+
+.hextra-sidebar-item > a {
+  color: var(--text) !important;
+  font-weight: 400;
+}
+
+.hextra-sidebar-item > a:hover {
+  background: var(--hover) !important;
+}
+
+.hextra-sidebar-item > a.hextra-sidebar-active-item {
+  background: var(--surface0) !important;
+  font-weight: 600;
+}
+
+.hextra-toc p {
+  font: 600 14px/21px var(--mono);
+  letter-spacing: 0;
+}
+
+.hextra-toc li a {
+  font-weight: 400;
+}
+
+.hextra-toc a:hover,
+.hextra-toc a.hextra-toc-active {
+  color: var(--accent) !important;
+}
+
+[class*="shadow-[0_-12px_16px"] {
+  box-shadow: none !important;
+}
+
+.hextra-footer {
+  display: none;
+}
+
+/* the page */
+.content {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.content :is(h1, h2, h3, h4) {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.content h1 {
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.content h2 {
+  border-color: var(--surface1);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.content h3 {
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.content p {
+  margin-top: 16px;
+  line-height: 24px;
+}
+
+.content h1 + p {
+  margin-top: 16px;
+}
+
+.content :is(ul, ol) {
+  margin-top: 16px;
+}
+
+.content li {
+  margin-block: 4px;
+}
+
+.content a:not(.subheading-anchor) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.content a:not(.subheading-anchor):hover {
+  text-decoration: underline;
+}
+
+.content code {
+  padding: 0.2em 0.4em;
+  border: 0;
+  background: var(--surface0);
+  font-size: 85%;
+}
+
+.content .hextra-code-block {
+  margin-top: 16px;
+}
+
+.content .hextra-code-block pre {
+  margin-bottom: 0;
+  padding: 16px;
+  border: 1px solid var(--surface1);
+  border-radius: var(--radius);
+  background: var(--mantle);
+  color: var(--text);
+  font: 400 14px/21px var(--mono);
+}
+
+.content .hextra-code-block pre code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.hextra-code-copy-btn.hextra-code-copy-btn {
+  border: 0;
+  background: var(--surface0);
+  color: var(--subtext0);
+  opacity: 1;
+}
+
+.hextra-code-copy-btn.hextra-code-copy-btn:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.content table {
+  margin-block: 16px;
+}
+
+.content table thead {
+  background: var(--box);
+}
+
+.content table :is(tr, th, td) {
+  border-color: var(--surface1);
+  background: none;
+}
+
+.content table :is(th, td) {
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.content table th {
+  font: 600 14px/21px var(--mono);
+}
+
+/* on a line of its own it makes a heading that fills the line two lines high */
+.content .subheading-anchor {
+  position: absolute;
+}
+
+.content table code {
+  overflow-wrap: anywhere;
+}
+
+.hextra-code-copy-btn-container:focus-within {
+  opacity: 1;
+}
+
+/* code colours */
+.highlight .chroma.chroma {
+  color: var(--text);
+}
+
+.highlight .chroma.chroma :is(.k, .kc, .kd, .kn, .kp, .kr, .nt, .ow) {
+  color: var(--accent);
+}
+
+.highlight .chroma.chroma :is(.kt, .nc, .nn, .ne) {
+  color: var(--yellow);
+}
+
+.highlight .chroma.chroma :is(.nf, .fm, .na, .py) {
+  color: var(--blue);
+}
+
+.highlight .chroma.chroma :is(.nb, .bp, .no, .m, .mb, .mf, .mh, .mi, .il, .mo) {
+  color: var(--peach);
+  font-weight: 400;
+}
+
+.highlight
+  .chroma.chroma
+  :is(.s, .sa, .sb, .sc, .dl, .sd, .s1, .s2, .sh, .sx, .ss) {
+  color: var(--green);
+}
+
+.highlight .chroma.chroma :is(.se, .si, .sr) {
+  color: var(--pink);
+}
+
+.highlight .chroma.chroma .o {
+  color: var(--sky);
+  font-weight: 400;
+}
+
+.highlight .chroma.chroma .p {
+  color: var(--overlay2);
+}
+
+.highlight .chroma.chroma :is(.n, .nx, .nv, .vc, .vg, .vi, .vm, .nl) {
+  color: var(--text);
+}
+
+.highlight .chroma.chroma :is(.nd, .ni) {
+  color: var(--teal);
+}
+
+.highlight .chroma.chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) {
+  color: var(--overlay2);
+  font-style: italic;
+}
+
+.highlight .chroma.chroma .err {
+  background: none;
+  color: var(--red);
+}
+
+.highlight .chroma.chroma .gd {
+  background: var(--diff-removed);
+  color: var(--red);
+}
+
+.highlight .chroma.chroma .gi {
+  background: var(--diff-added);
+  color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .content .hextra-code-block pre {
+    font-size: 12px;
+    line-height: 18px;
+  }
+}

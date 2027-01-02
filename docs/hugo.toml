@@ -22,12 +22,12 @@ enable = true
 base = "https://github.com/different-name/steam-config-nix/edit/main/docs/content"
 
 [params.theme]
-default = "system"
-displayToggle = true
+default = "dark"
+displayToggle = false
 
 [[menu.main]]
 name = "Guide"
-pageRef = "/docs/getting-started"
+pageRef = "/docs"
 weight = 1
 
 [[menu.main]]
