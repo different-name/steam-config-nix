@@ -38,7 +38,8 @@ pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
         parse(&text)?
     };
     set_all(&mut root, content, &mut Vec::new())?;
-    Ok(super::with_bom(bom, dump(&root).into_bytes()))
+    let out = super::with_newlines(&text, dump(&root).into_bytes());
+    Ok(super::with_bom(bom, out))
 }
 
 #[cfg(test)]
@@ -92,5 +93,30 @@ mod tests {
         let out = super::apply(&json!({"a": "1"}), b"\xef\xbb\xbf\"a\"\t\t\"0\"\n").unwrap();
         assert!(out.starts_with(b"\xef\xbb\xbf\"a\""));
         assert!(out.ends_with(b"\"1\"\n"));
+    }
+
+    #[test]
+    fn windows_line_endings_are_kept() {
+        let out = run(
+            json!({"S": {"b": "2"}}),
+            "\"S\"\r\n{\r\n\t\"a\"\t\t\"one\r\ntwo\"\r\n}\r\n",
+        );
+        assert_eq!(
+            out,
+            "\"S\"\r\n{\r\n\t\"a\"\t\t\"one\r\ntwo\"\r\n\t\"b\"\t\t\"2\"\r\n}\r\n"
+        );
+        assert_eq!(run(json!({"S": {"b": "2"}}), &out), out);
+    }
+
+    #[test]
+    fn a_windows_line_break_inside_a_value_changes_no_other_line() {
+        let out = run(
+            json!({"b": "2"}),
+            "\"a\"\t\t\"x\"\n\"c\"\t\t\"one\r\ntwo\"\n",
+        );
+        assert_eq!(
+            out,
+            "\"a\"\t\t\"x\"\n\"c\"\t\t\"one\r\ntwo\"\n\"b\"\t\t\"2\"\n"
+        );
     }
 }

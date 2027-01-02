@@ -29,6 +29,21 @@ pub fn with_bom(bom: bool, mut out: Vec<u8>) -> Vec<u8> {
     out
 }
 
+pub fn with_newlines(existing: &str, out: Vec<u8>) -> Vec<u8> {
+    let first = existing.find('\n').map(|i| &existing[..i]);
+    if !first.is_some_and(|line| line.ends_with('\r')) {
+        return out;
+    }
+    let mut kept = Vec::with_capacity(out.len() + out.len() / 16);
+    for byte in out {
+        if byte == b'\n' && kept.last() != Some(&b'\r') {
+            kept.push(b'\r');
+        }
+        kept.push(byte);
+    }
+    kept
+}
+
 pub fn apply(format: &str, content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
     match format {
         "ini" => ini::apply(content, existing),

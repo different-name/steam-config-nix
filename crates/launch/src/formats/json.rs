@@ -36,7 +36,7 @@ pub fn apply(content: &Value, existing: &[u8]) -> Result<Vec<u8>, String> {
     let mut ser = serde_json::Serializer::with_formatter(&mut out, formatter);
     serde::Serialize::serialize(&root, &mut ser).map_err(|e| e.to_string())?;
     out.push(b'\n');
-    Ok(super::with_bom(bom, out))
+    Ok(super::with_bom(bom, super::with_newlines(&text, out)))
 }
 
 #[cfg(test)]
@@ -69,5 +69,12 @@ mod tests {
     fn a_utf8_bom_is_kept() {
         let out = super::apply(&json!({"b": 2}), b"\xef\xbb\xbf{\n  \"a\": 1\n}\n").unwrap();
         assert_eq!(out, b"\xef\xbb\xbf{\n  \"a\": 1,\n  \"b\": 2\n}\n");
+    }
+
+    #[test]
+    fn windows_line_endings_are_kept() {
+        let out = run(json!({"b": "x\ny"}), "{\r\n  \"a\": 1\r\n}\r\n");
+        assert_eq!(out, "{\r\n  \"a\": 1,\r\n  \"b\": \"x\\ny\"\r\n}\r\n");
+        assert_eq!(run(json!({"b": "x\ny"}), &out), out);
     }
 }
