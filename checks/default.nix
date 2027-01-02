@@ -190,6 +190,7 @@ let
         steamInput = 2;
         libraryIcon = true;
         artwork.cover = "${art}";
+        writeDefault.game = [ "cfg/a.cfg" ];
       };
       "1740930" = {
         compatTool = "proton_9";

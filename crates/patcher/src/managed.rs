@@ -58,6 +58,11 @@ fn current_value(node: Option<&Node>, guard: &[String]) -> Option<String> {
     Some(target.value.clone().unwrap_or_default())
 }
 
+pub fn holds(tree: &Node, entry: &KeyEntry) -> bool {
+    current_value(tree.find_path(&strs(&entry.path)), &entry.guard).as_deref()
+        == Some(entry.ours.as_str())
+}
+
 impl<'a> Managed<'a> {
     pub fn new(file: &'a str, prev: &'a [KeyEntry]) -> Self {
         Managed {

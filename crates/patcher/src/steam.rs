@@ -79,6 +79,12 @@ pub fn find_app_manifest(steam_dir: &Path, app_id: u32) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+pub fn install_dir(app_manifest: &Path) -> Option<PathBuf> {
+    let root = parse(&fs::read_to_string(app_manifest).ok()?).ok()?;
+    let name = root.find_path(&["AppState", "installdir"])?.value.clone()?;
+    (!name.is_empty()).then(|| app_manifest.with_file_name("common").join(name))
+}
+
 fn uid_of(pid: i32) -> Option<u32> {
     let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
     status

@@ -1,6 +1,7 @@
 mod appinfo;
 mod compat;
 mod fileio;
+mod legacy;
 mod managed;
 mod record;
 mod state;
@@ -174,7 +175,9 @@ fn main() {
     };
     let users = steam::user_ids(&steam_dir);
     let record_path = data_dir.join("prior.json");
+    let first_run = !record_path.exists();
     let mut record = match Record::load(&record_path) {
+        Ok(_) if first_run => legacy::record(&steam_dir, &data_dir, &users),
         Ok(record) => record,
         Err(e) => {
             log(format!(
@@ -210,6 +213,10 @@ fn main() {
         }
         if !skipped {
             state = load_state(state_path);
+            // steam may have changed a value 0.6 set while it was open
+            if first_run {
+                record = legacy::record(&steam_dir, &data_dir, &users);
+            }
             (outcomes, failed) = prepare(&state, &steam_dir, &users, &record);
         }
     }
@@ -259,7 +266,10 @@ fn main() {
     if let Err(e) = record.save(&record_path) {
         log(format!("could not save prior.json: {e}"));
         failed.push("prior.json".into());
+    } else if first_run {
+        legacy::retire_manifests(&steam_dir, &data_dir, &users);
     }
+    legacy::undo_files(&state, &steam_dir, &data_dir, steam::game_is_running());
     if !failed.is_empty() {
         notify(&state, &format!("could not update {}", failed.join(", ")));
         std::process::exit(1);

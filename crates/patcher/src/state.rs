@@ -63,6 +63,9 @@ pub struct App {
     pub background_downloads: Option<u8>,
     #[serde(default)]
     pub library_icon: bool,
+    // targets by location, written by the launch step and kept when the files of 0.6 are undone
+    #[serde(default)]
+    pub write_default: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub artwork: Artwork,
 }

@@ -99,6 +99,7 @@ let
     "AppState"
     {
       "appid" "620"
+      "installdir" "Portal 2"
       "AutoUpdateBehavior" "0"
       "UserConfig"
       {
@@ -158,6 +159,60 @@ let
     shortcuts = { };
     libraryFolders = [ ];
   };
+  # as 0.6.0 wrote them
+  oldManifest = pkgs.writeText "steam-config-nix-manifest.json" (
+    pkgs.lib.toJSON {
+      version = 2;
+      managed_keys = [
+        {
+          file = "config";
+          path = [
+            "InstallConfigStore"
+            "Software"
+            "Valve"
+            "Steam"
+            "CompatToolMapping"
+            "620"
+          ];
+          guard = [ "name" ];
+          value = "user_tool";
+        }
+        {
+          file = "localconfig";
+          path = [
+            "UserLocalConfigStore"
+            "Software"
+            "Valve"
+            "Steam"
+            "Apps"
+            "620"
+            "LaunchOptions"
+          ];
+          guard = [ ];
+          value = "/bin/sh -c x /var/lib/steam-config-nix/apps/620/wrapper %command%";
+        }
+      ];
+      shortcuts = [ ];
+      grid_art = { };
+    }
+  );
+  oldFiles = pkgs.writeText "steam-config-nix-files.json" (
+    pkgs.lib.toJSON {
+      version = 1;
+      files = [
+        {
+          app_id = 620;
+          location = "game";
+          target = "a.cfg";
+          op = "place";
+          source_hash = null;
+          had_backup = true;
+          source_path = "${cover}";
+        }
+      ];
+      dirs = [ ];
+    }
+  );
   script = pkgs.writeShellScript "patcher-vm-test" ''
     set -eux
     cd "$HOME"
@@ -320,6 +375,33 @@ let
     mkdir empty
     HOME=$HOME/empty run ${stateA}
     grep -q 'has not been run' err
+
+    echo "== the first run undoes what 0.6 set, later runs leave it alone"
+    old=$HOME/old
+    oldSteam=$old/.steam/root
+    oldConfig=$oldSteam/config/config.vdf
+    mkdir -p "$old/.steam"
+    cp -r ${steamTree} "$oldSteam"
+    chmod -R u+w "$oldSteam"
+    mkdir -p "$oldSteam/steamapps/common/Portal 2" "$oldSteam/config/steam-config-nix-backups/620/game"
+    cp ${cover} "$oldSteam/steamapps/common/Portal 2/a.cfg"
+    echo original > "$oldSteam/config/steam-config-nix-backups/620/game/a.cfg"
+    cp ${oldManifest} "$oldSteam/userdata/1/config/steam-config-nix-manifest.json"
+    cp ${oldFiles} "$oldSteam/config/steam-config-nix-files.json"
+    cp "$oldConfig" config.old
+    HOME=$old run ${stateB}
+    absent 'user_tool' "$oldConfig"
+    absent 'LaunchOptions' "$oldSteam/userdata/1/config/localconfig.vdf"
+    test "$(cat "$oldSteam/steamapps/common/Portal 2/a.cfg")" = original
+    test -f "$old/.local/share/steam-config-nix/prior.json"
+    cp config.old "$oldConfig"
+    HOME=$old run ${stateB}
+    present '"name"\s*"user_tool"' "$oldConfig"
+    test -f "$oldSteam/userdata/1/config/steam-config-nix-manifest.json.old"
+    test -f "$oldSteam/config/steam-config-nix-files.json.old"
+    rm -r "$old/.local/share/steam-config-nix"
+    HOME=$old run ${stateB}
+    present '"name"\s*"user_tool"' "$oldConfig"
 
     echo "== concurrent runs"
     ( flock -x 9; sleep 5 ) 9> .local/share/steam-config-nix/patcher.lock &

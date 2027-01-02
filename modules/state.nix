@@ -75,6 +75,11 @@ let
           updateBehavior = mapped updateValues app.updateBehavior;
           backgroundDownloads = mapped downloadValues app.allowDownloadsWhileRunning;
           artwork = artworkPaths app.artwork;
+          writeDefault = lib.filterAttrs (_: v: v != [ ]) (
+            lib.mapAttrs (
+              _: location: lib.optionals (location.spec != null) (map (e: e.target) location.spec.writeDefault)
+            ) app.files
+          );
         }
       )
     ) enabledApps;
