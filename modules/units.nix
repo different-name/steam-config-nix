@@ -53,7 +53,7 @@ let
   };
 
   systemdApps = lib.filter (app: app.systemd.enable) allApps;
-  docsUrl = "https://different-name.github.io/steam-config-nix/docs/run-alongside-game/";
+  docsUrl = "https://different-name.github.io/steam-config-nix/docs/";
   renderUnitValue =
     value:
     if lib.isBool value then

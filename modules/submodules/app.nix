@@ -107,14 +107,14 @@ in
     enable = lib.mkOption {
       type = types.bool;
       default = true;
-      description = "Whether this app's configuration is applied.";
+      description = "Whether to apply this app's configuration.";
     };
 
     name = lib.mkOption {
       type = types.str;
       default = name;
       defaultText = lib.literalMD "the attribute name";
-      description = "Display name, used for a non-Steam app's entry in the Steam library, in notifications, the systemd target and the desktop entry.";
+      description = "Display name of this app. For a non-Steam app, this is also its name in the Steam library.";
     };
 
     compatTool = lib.mkOption {
@@ -130,7 +130,7 @@ in
       type = with types; nullOr bool;
       default = null;
       example = false;
-      description = "Whether the Steam Overlay is enabled while this app runs. `null` leaves the existing setting alone.";
+      description = "Whether to enable the Steam Overlay for this app. If `null`, the setting in Steam isn't changed.";
     };
 
     artwork = lib.mkOption {
@@ -153,14 +153,14 @@ in
                 default = null;
                 description =
                   if slot == "icon" then
-                    "Icon for the app in the library and in its desktop entry."
+                    "Icon for this app in the Steam library and its desktop entry."
                   else
-                    "Custom ${slot} image for the library.";
+                    "Custom ${slot} image for the Steam library.";
               }
             );
       };
       default = { };
-      description = "Custom library artwork.";
+      description = "Custom library artwork. This can overwrite images you've set in Steam.";
     };
 
     env = lib.mkOption {
@@ -173,7 +173,7 @@ in
           TZ = null;
         }
       '';
-      description = "Environment variables exported for this app's launch. Set a value to `null` to unset that variable. `true` is exported as `1`, `false` as an empty string and a float such as `1.5` as `1.5`.";
+      description = "Environment variables to set for this app. Variables set to `null` are unset.";
     };
 
     wrappers = lib.mkOption {
@@ -187,7 +187,7 @@ in
           (lib.getExe' pkgs.mangohud "mangohud")
         ]
       '';
-      description = "Commands the launch is wrapped with, outermost first. Each element is one argument, so a command's flags follow it as separate elements.";
+      description = "Commands to wrap this app with, outermost first. Flags go after their command as separate elements.";
     };
 
     args = lib.mkOption {
@@ -197,14 +197,19 @@ in
         "-novid"
         "--launcher-skip"
       ];
-      description = "Arguments appended to the app's command line.";
+      description = "Arguments to add to the end of this app's command.";
     };
 
     preHook = lib.mkOption {
       type = types.lines;
       default = "";
       description = ''
-        Bash run by the launch step before the app starts, with `env`, `dllOverrides` and `prefixPath` applied. `cmdline` holds the command line Steam built, and the `wrappers` and `args` arrays hold those options. Changes to all three carry into the launch. Any exit before the end stops the launch, with a notification for a non-zero code.
+        Bash code to run before this app is launched. These variables can be read and changed:
+
+        - `cmdline`: the command from Steam, as a string
+        - `wrappers` and `args`: the values of the options with those names, as arrays
+
+        The app isn't launched if the code exits early.
       '';
     };
 
@@ -222,7 +227,7 @@ in
       example = {
         winhttp = "n,b";
       };
-      description = "Wine DLL overrides, exported as `WINEDLLOVERRIDES`.";
+      description = "Wine DLL overrides for this app, set as `WINEDLLOVERRIDES`.";
     };
 
     rawLaunchOptions = lib.mkOption {
@@ -230,7 +235,7 @@ in
       default = null;
       example = "gamemoderun %command% -novid";
       description = ''
-        A launch options string in Steam's own syntax, applied around the command line. Without `%command%` it is appended as arguments.
+        Launch options as you would type them in Steam. Without `%command%` they are added as arguments.
       '';
     };
 
@@ -238,14 +243,14 @@ in
       type = types.listOf types.str;
       default = [ ];
       example = [ "vcrun2022" ];
-      description = "Winetricks verbs installed into the app's Proton prefix through protontricks, on the next launch after the list changes. A prefix Proton has not created yet gets them on the launch after it is created.";
+      description = "Winetricks verbs to install in this app's Proton prefix. They are installed when the app is launched, or on the second launch if it has no prefix yet.";
     };
 
     prefixPath = lib.mkOption {
       type = with types; nullOr path;
       default = null;
       example = "/mnt/games/prefixes/438100";
-      description = "Directory used as `STEAM_COMPAT_DATA_PATH`, the one holding the app's `pfx`. Its parent must already exist.";
+      description = "Directory to keep this app's Proton prefix in, instead of Steam's default. The parent directory must exist.";
     };
 
     systemd = {
@@ -254,7 +259,7 @@ in
         default = false;
         example = true;
         description = ''
-          Launch the app in a transient scope that activates `steam-app-<name>.target`, and a shared `steam-app.target` that is active while any such app is running. Other units can be tied to those targets.
+          Whether to run this app in its own systemd scope. The target in `systemd.target.unitName` is active while the app runs, and can be used to start other units with it.
         '';
       };
 
@@ -268,14 +273,14 @@ in
           else
             toString config.id;
         defaultText = lib.literalMD "the app's `name`, lowercased with `-` for anything outside `a-z0-9`, or its ID or `slug` when nothing is left";
-        description = "The part after `steam-app-` in the target's unit name.";
+        description = "Name of this app's systemd target, as in `steam-app-<name>.target`.";
       };
 
       target.unitName = lib.mkOption {
         type = types.str;
         default = "steam-app-${config.systemd.target.name}.target";
         readOnly = true;
-        description = "The full unit name of this app's target.";
+        description = "Full unit name of this app's systemd target.";
       };
 
       target.unitConfig = lib.mkOption {
@@ -289,7 +294,7 @@ in
         );
         default = { };
         description = ''
-          Extra `[Unit]` settings for the target. The generated target sets `Description`, `Documentation`, `StopWhenUnneeded`, `RefuseManualStart`, `RefuseManualStop` and its dependencies on `steam-app.target`.
+          Extra settings for the `[Unit]` section of this app's systemd target.
         '';
       };
 
@@ -307,7 +312,7 @@ in
           CPUWeight = 150;
         };
         description = ''
-          Properties set on the transient scope the app runs in, passed to `systemd-run --property`. `OnFailure` is never triggered, because a scope's result does not follow the exit status of the processes inside it.
+          Extra properties for this app's systemd scope, such as resource limits. `OnFailure` has no effect.
         '';
       };
     };
@@ -317,7 +322,7 @@ in
         type = types.bool;
         default = steamConfig.desktopEntries.enable;
         defaultText = lib.literalMD "`programs.steam-config.desktopEntries.enable`";
-        description = "Whether a desktop entry that launches the app through Steam is installed.";
+        description = "Whether to install a desktop entry for this app.";
       };
       name = lib.mkOption {
         type = types.str;
@@ -356,7 +361,7 @@ in
         type = types.bool;
         default = steamConfig.desktopEntries.libraryIcons;
         defaultText = lib.literalMD "`programs.steam-config.desktopEntries.libraryIcons`";
-        description = "Use the app's icon from the Steam library. It comes from Steam's cache, so an app Steam has not loaded yet gets the Steam icon until the next activation after it has.";
+        description = "Whether to use this app's icon from the Steam library. If Steam hasn't downloaded it yet, the Steam icon is used until a later rebuild.";
       };
     };
 
@@ -414,14 +419,14 @@ in
           throw "programs.steam-config.apps.${name}: `id` must be set, since the attribute name is not an app ID";
       defaultText = lib.literalMD "the attribute name, when it is an app ID";
       example = 438100;
-      description = "The app ID, found in the store page URL.";
+      description = "App ID of this app, from the URL of its store page.";
     };
 
     betaBranch = lib.mkOption {
       type = with types; nullOr str;
       default = null;
       example = "beta";
-      description = "The beta branch to opt into, as in Properties > Betas. `\"public\"` leaves any beta.";
+      description = "Beta branch to use, as in Properties > Betas. Set to `\"public\"` to opt out of betas.";
     };
 
     language = lib.mkOption {
@@ -462,7 +467,7 @@ in
         ]);
       default = null;
       example = "always";
-      description = "Whether other downloads continue while this app runs, as in Properties > Updates.";
+      description = "Whether to allow other downloads while this app runs, as in Properties > Updates.";
     };
 
     steamInput = lib.mkOption {
@@ -474,36 +479,36 @@ in
         ]);
       default = null;
       example = "enable";
-      description = "The Steam Input setting for this app, as in Properties > Controller.";
+      description = "Steam Input setting for this app, as in Properties > Controller.";
     };
   }
   // lib.optionalAttrs (!isSteam) {
     slug = lib.mkOption {
       type = types.strMatching slugPattern;
       default = nameSlug;
-      defaultText = lib.literalMD "the attribute name lowercased, with each run of characters outside a-z0-9 turned into one `-` and leading and trailing `-` dropped";
+      defaultText = lib.literalMD "the attribute name in lowercase, with `-` between words";
       example = "vintage-story";
-      description = "Name used for the app's data directory, desktop entry file and store paths, and to find it with `steam-config-launch show`. Changing it moves the app to a new, empty data directory. The shortcut ID comes from `seed`, so it does not change.";
+      description = "Name to use for this app's data directory and desktop entry file. The old data directory isn't moved when this is changed.";
     };
 
     target = lib.mkOption {
       type = with types; coercedTo drv lib.getExe (either path str);
       example = lib.literalExpression "pkgs.vintagestory";
-      description = "The executable Steam launches, as a package or an absolute path.";
+      description = "Executable for Steam to launch, as a package or an absolute path.";
     };
 
     startIn = lib.mkOption {
       type = with types; nullOr str;
       default = dirOf (toString config.target);
       defaultText = lib.literalExpression "dirOf target";
-      description = "Working directory for the app.";
+      description = "Working directory for this app.";
     };
 
     inVrLibrary = lib.mkOption {
       type = with types; nullOr bool;
       default = null;
       example = true;
-      description = "Whether the app is listed in the VR library. `null` leaves the existing setting alone.";
+      description = "Whether to show this app in the VR library. If `null`, the setting in Steam isn't changed.";
     };
 
     seed = lib.mkOption {
@@ -511,15 +516,15 @@ in
       default = name;
       defaultText = lib.literalMD "the attribute name";
       example = "vintage-story";
-      description = "Seed the shortcut's ID is derived from. Changing it changes the ID, which means a new Wine prefix for a Proton app and a fresh shortcut without its play time or any artwork set in Steam.";
+      description = "Seed for this app's ID. A different ID means a new Proton prefix and no play time, so set this and `slug` to their old values when you rename an app.";
     };
 
     id = lib.mkOption {
       type = types.ints.between appIdMin appIdMax;
       default = seedToId config.seed;
-      defaultText = lib.literalMD "an ID derived from the seed";
+      defaultText = lib.literalMD "an ID generated from `seed`";
       example = 2496815253;
-      description = "Steam App ID for the shortcut. Set it only to match an ID Steam already assigned.";
+      description = "App ID of this app. Only set this to match an ID that Steam has already assigned.";
     };
   };
 

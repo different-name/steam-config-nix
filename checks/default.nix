@@ -548,7 +548,7 @@ let
   retiredCfg = retired.programs.steam-config;
   retiredWarned = needle: lib.any (lib.hasInfix needle) retired.warnings;
   oldNamespace = nixos [ { programs.steam.config.enable = true; } ];
-  oldNamespaceLine = "Use `programs.steam-config` instead.";
+  oldNamespaceLine = "Use `programs.steam-config` instead, see https://different-name.github.io/steam-config-nix/docs/upgrade-0.7/";
   patcherUnit = eval.systemd.user.services.steam-config-patcher;
   userActivation = pkgs.writeText "user-activation" eval.system.userActivationScripts.script;
 
@@ -584,7 +584,9 @@ let
         builtins.toFile "${block.name}.nix" ''
           { lib, pkgs, config, ... }:
           let snippetAsset = pkgs.emptyFile; in
+          {
           ${withAssets block.text}
+          }
         ''
       );
       snippet = nixos [

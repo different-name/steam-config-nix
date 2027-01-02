@@ -6,10 +6,8 @@ aliases:
   - /docs/
 ---
 
-## Add the module
-
-The `steam-config-nix` flake provides both NixOS and
-[Home Manager](https://github.com/nix-community/home-manager) modules.
+steam-config-nix has a NixOS module and a Home Manager module. If a user has
+both enabled, the Home Manager configuration is used for them.
 
 Add the flake to your inputs:
 
@@ -20,96 +18,70 @@ steam-config-nix = {
 };
 ```
 
-And import the corresponding module:
+Import the module and enable it, either in NixOS:
 
 ```nix {eval=false}
-# NixOS
 imports = [ inputs.steam-config-nix.nixosModules.default ];
+
 programs.steam.enable = true;
+programs.steam-config.enable = true;
 ```
+
+or in Home Manager:
 
 ```nix {eval=false}
-# Home Manager
 imports = [ inputs.steam-config-nix.homeModules.default ];
+
+programs.steam-config.enable = true;
 ```
 
-## Configure a game
+## Restarting Steam
 
-Pick a game you have installed and find its App ID: open its store page and read
-the number out of the URL. `store.steampowered.com/app/438100/` is App ID
-`438100`.
+After you rebuild for the first time, Steam has to be restarted once, since the
+module comes with its own `steam` command that applies launch options and game
+files.
 
-`args` appends arguments to the game's command, and `env` sets environment
-variables for it. Cap the framerate, and turn on an overlay so you can see the
-cap working:
+If you start Steam from a script or a unit, use
+`${config.programs.steam-config.launcher}/bin/steam`.
 
-```nix
-{
-  programs.steam-config = {
-    enable = true;
-
-    apps."438100" = {
-      name = "VRChat";
-      args = [ "--fps=60" ];
-      env.MANGOHUD = "1";
-    };
-  };
-}
-```
-
-`name` is optional and never has to match Steam's own name. It is used for the
-desktop entry, the systemd target name and notifications.
-
-The overlay needs MangoHud installed system-wide: add `pkgs.mangohud` to your
-packages if it is not there already.
-
-Rebuild to apply the new configuration.
-
-## Restart Steam once
-
-The module installs its own `steam` command, which points Steam at a launch step
-that every game runs through. A Steam that was already running during the
-rebuild was not started that way, so close it and open it again.
-
-Launch the game. The overlay should show the framerate pinned at 60.
-
-## Change it again
-
-Now edit the same option, and leave Steam running this time:
+## Configuring games
 
 ```nix
-{
-  programs.steam-config.apps."438100" = {
+programs.steam-config = {
+  # the app ID is in the URL of the store page
+  apps."438100" = {
     name = "VRChat";
-    args = [ "--fps=30" ];
-    env.MANGOHUD = "1";
+    compatTool = "proton_experimental";
+    args = [ "--fps=60" ];
   };
-}
+
+  # added to your library as a non-Steam game
+  nonSteamApps."Vintage Story".target = pkgs.vintagestory;
+};
 ```
 
-Rebuild without closing Steam, and launch the game. The overlay will show 30
-fps. Launch options never touch Steam's own files, so a change to them applies
-at the next launch. See [How launch options
-work]({{< relref "/docs/launch-options" >}}).
+## Applying changes
 
-## Settings Steam keeps itself
+- Launch options and game files apply the next time you launch a game
+- Other Steam settings, such as compatibility tools, are written once Steam is
+  closed
 
-Compatibility tools, non-Steam shortcuts, betas and the like live in files Steam
-rewrites when it exits, so those are written while Steam is closed. By default
-the module waits for that. To have it close Steam for you instead:
+See `onSteamRunning` for closing Steam when you rebuild.
 
-```nix
-{
-  programs.steam-config.onSteamRunning = "close";
-}
+## Troubleshooting
+
+To see what a game will be launched with:
+
+```console
+$ steam-config-launch show 438100
 ```
 
-[How changes are applied]({{< relref "/docs/applying-changes" >}}) covers the
-other choices.
+To see which of Steam's files were written:
 
-## Where to go next
+```console
+$ journalctl --user -u steam-config-patcher.service
+```
 
-- [MangoHud]({{< relref "/docs/mangohud" >}}), [a custom Proton
-  build]({{< relref "/docs/proton" >}}) or [a non-Steam
-  game]({{< relref "/docs/non-steam-game" >}}).
-- The [options search]({{< search-url >}}) for everything the module exposes.
+Each option is explained in the [options search]({{< search-url >}}). If
+something's missing or doesn't work, please
+[open an issue](https://github.com/different-name/steam-config-nix/issues).

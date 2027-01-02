@@ -25,136 +25,147 @@ let
     entry:
     if entry.text != null then pkgs.writeText "steam-config-nix-file" entry.text else entry.source;
 
-  overlayEntry = types.submodule (
-    { name, ... }: {
-      options = {
-        enable = lib.mkOption {
-          type = types.bool;
-          default = true;
-          description = "Whether this entry is applied.";
-        };
-        source = lib.mkOption {
-          type = types.nullOr types.path;
-          default = null;
-          example = lib.literalExpression "./mods/plugin.dll";
-          description = "File or directory the game sees at `target`. Exactly one of `source` or `text` is set.";
-        };
-        text = lib.mkOption {
-          type = types.nullOr types.lines;
-          default = null;
-          description = "Contents of a file the game sees at `target`. Exactly one of `source` or `text` is set.";
-        };
-        target = lib.mkOption {
-          type = types.str;
-          default = name;
-          defaultText = lib.literalMD "the attribute name";
-          example = "BepInEx/plugins/plugin.dll";
-          description = "Path relative to the location's root. `.` merges a directory `source` into the root.";
-        };
-        executable = lib.mkOption {
-          type = types.nullOr types.bool;
-          default = null;
-          example = true;
-          description = "Whether the file is executable. `null` keeps the source's bit. On a directory, applies to every file in it.";
-        };
-        readOnly = lib.mkOption {
-          type = types.bool;
-          default = false;
-          example = true;
-          description = "The game cannot write to or replace the file. Use it for a file the game overwrites at startup.";
-        };
-      };
-    }
-  );
+  rootOf = {
+    game = "the app's install directory";
+    prefix = "the `pfx` directory of the app's Proton prefix";
+  };
 
-  writeDefaultEntry = types.submodule (
-    { name, ... }: {
-      options = {
-        enable = lib.mkOption {
-          type = types.bool;
-          default = true;
-          description = "Whether this entry is applied.";
+  overlayEntry =
+    loc:
+    types.submodule (
+      { name, ... }: {
+        options = {
+          enable = lib.mkOption {
+            type = types.bool;
+            default = true;
+            description = "Whether to apply this entry.";
+          };
+          source = lib.mkOption {
+            type = types.nullOr types.path;
+            default = null;
+            example = lib.literalExpression "./mods/plugin.dll";
+            description = "Path of the source file or directory. Either `source` or `text` must be set.";
+          };
+          text = lib.mkOption {
+            type = types.nullOr types.lines;
+            default = null;
+            description = "Text of the file. Either `source` or `text` must be set.";
+          };
+          target = lib.mkOption {
+            type = types.str;
+            default = name;
+            defaultText = lib.literalMD "the attribute name";
+            example = "BepInEx/plugins/plugin.dll";
+            description = "Path of the file or directory, relative to ${rootOf.${loc}}. Use `.` to merge a directory into it.";
+          };
+          executable = lib.mkOption {
+            type = types.nullOr types.bool;
+            default = null;
+            example = true;
+            description = "Whether to make the file executable. If `null`, the source file's own permission is kept. For a directory, this applies to all files in it.";
+          };
+          readOnly = lib.mkOption {
+            type = types.bool;
+            default = false;
+            example = true;
+            description = "Whether to stop the app from changing or replacing the file. This is useful for files that the app overwrites when it starts.";
+          };
         };
-        source = lib.mkOption {
-          type = types.nullOr types.path;
-          default = null;
-          example = lib.literalExpression "./MoreCompany.cfg";
-          description = "File or directory written when the target does not exist. Exactly one of `source` or `text` is set.";
-        };
-        text = lib.mkOption {
-          type = types.nullOr types.lines;
-          default = null;
-          description = "Contents written when the target does not exist. Exactly one of `source` or `text` is set.";
-        };
-        target = lib.mkOption {
-          type = types.str;
-          default = name;
-          defaultText = lib.literalMD "the attribute name";
-          example = "BepInEx/config/MoreCompany.cfg";
-          description = "Path relative to the location's root.";
-        };
-        executable = lib.mkOption {
-          type = types.nullOr types.bool;
-          default = null;
-          example = true;
-          description = "Whether the written file is executable. `null` keeps the source's bit. On a directory, applies to every file in it.";
-        };
-      };
-    }
-  );
+      }
+    );
 
-  writeKeysEntry = types.submodule (
-    { name, ... }: {
-      options = {
-        enable = lib.mkOption {
-          type = types.bool;
-          default = true;
-          description = "Whether this entry is applied.";
+  writeDefaultEntry =
+    loc:
+    types.submodule (
+      { name, ... }: {
+        options = {
+          enable = lib.mkOption {
+            type = types.bool;
+            default = true;
+            description = "Whether to apply this entry.";
+          };
+          source = lib.mkOption {
+            type = types.nullOr types.path;
+            default = null;
+            example = lib.literalExpression "./MoreCompany.cfg";
+            description = "Path of the source file or directory. Either `source` or `text` must be set.";
+          };
+          text = lib.mkOption {
+            type = types.nullOr types.lines;
+            default = null;
+            description = "Text of the file. Either `source` or `text` must be set.";
+          };
+          target = lib.mkOption {
+            type = types.str;
+            default = name;
+            defaultText = lib.literalMD "the attribute name";
+            example = "BepInEx/config/MoreCompany.cfg";
+            description = "Path of the file or directory, relative to ${rootOf.${loc}}.";
+          };
+          executable = lib.mkOption {
+            type = types.nullOr types.bool;
+            default = null;
+            example = true;
+            description = "Whether to make the file executable. If `null`, the source file's own permission is kept. For a directory, this applies to all files in it.";
+          };
         };
-        target = lib.mkOption {
-          type = types.str;
-          default = name;
-          defaultText = lib.literalMD "the attribute name";
-          example = "Engine/Config/BaseEngine.ini";
-          description = "Path relative to the location's root.";
-        };
-        format = lib.mkOption {
-          type = types.enum [
-            "ini"
-            "json"
-            "sjson"
-            "registry"
-            "unityPrefs"
-            "keyvalue"
-            "sourceConvars"
-          ];
-          example = "ini";
-          description = ''
-            How the file is read and written back. Keys not named in `content` are kept as they are.
+      }
+    );
 
-            - `"ini"`: `content` maps section names to keys. A list value writes the key once per element, which is how Unreal stores a multi-valued setting. Duplicate keys that are not named are kept.
-            - `"json"`: `content` is deep merged into the file.
-            - `"sjson"`: the simplified JSON of Autodesk Stingray (formerly Bitsquid) games, such as `user_settings.config`. `content` is deep merged into the file: each key is set in place or added to its parent object. Comments are kept. A list replaces the whole array.
-            - `"registry"`: a Wine registry file such as `user.reg`. `content` maps a key path (`/` or `\` separated) to value names. A string is written as `REG_SZ`, an integer or boolean as `REG_DWORD`.
-            - `"unityPrefs"`: Unity PlayerPrefs in a Wine `user.reg`. `content` maps `Software/<Company>/<Product>` to plain PlayerPrefs keys. Each key is hashed the way Unity does and the value encoded by its type: integer, float, boolean or string.
-            - `"keyvalue"`: a Valve KeyValues (VDF) file. `content` is deep merged into the file. Comments are not kept.
-            - `"sourceConvars"`: a Source engine console config such as `autoexec.cfg`. `content` maps console variables to values. Binds, aliases and comments are kept. A boolean is written as `1` or `0`.
-          '';
+  writeKeysEntry =
+    loc:
+    types.submodule (
+      { name, ... }: {
+        options = {
+          enable = lib.mkOption {
+            type = types.bool;
+            default = true;
+            description = "Whether to apply this entry.";
+          };
+          target = lib.mkOption {
+            type = types.str;
+            default = name;
+            defaultText = lib.literalMD "the attribute name";
+            example = "Engine/Config/BaseEngine.ini";
+            description = "Path of the file, relative to ${rootOf.${loc}}.";
+          };
+          format = lib.mkOption {
+            type = types.enum [
+              "ini"
+              "json"
+              "sjson"
+              "registry"
+              "unityPrefs"
+              "keyvalue"
+              "sourceConvars"
+            ];
+            example = "ini";
+            description = ''
+              Format of the file.
+
+              - `"ini"`: INI file, `content` is an attribute set of sections. Use a list for a key that appears more than once, as in Unreal Engine.
+              - `"json"`: JSON file
+              - `"sjson"`: Simplified JSON file, used by Stingray games
+              - `"keyvalue"`: Valve KeyValues (VDF) file, comments are removed
+              - `"sourceConvars"`: Source engine config such as `autoexec.cfg`, `content` is an attribute set of convars
+              - `"registry"`: Wine registry file such as `user.reg`, `content` is an attribute set of key paths
+              - `"unityPrefs"`: Unity PlayerPrefs in `user.reg`, `content` is an attribute set of `Software/<Company>/<Product>` paths. Use the key names without the `_h` and number that Unity adds.
+            '';
+          };
+          content = lib.mkOption {
+            type = types.attrsOf types.anything;
+            example = lib.literalExpression ''{ "Engine.Console".ConsoleKey = "F9"; }'';
+            description = "Keys to set in the file. The structure depends on `format`.";
+          };
+          createIfMissing = lib.mkOption {
+            type = types.bool;
+            default = false;
+            example = true;
+            description = "Whether to create the file if it doesn't exist. If `false`, the keys are set once the app has created it.";
+          };
         };
-        content = lib.mkOption {
-          type = types.attrsOf types.anything;
-          example = lib.literalExpression ''{ "Engine.Console".ConsoleKey = "F9"; }'';
-          description = "Keys to set, shaped per `format`.";
-        };
-        createIfMissing = lib.mkOption {
-          type = types.bool;
-          default = false;
-          example = true;
-          description = "Write a new file holding only these keys when the target does not exist. Otherwise a missing file is skipped until the game creates it.";
-        };
-      };
-    }
-  );
+      }
+    );
 
   location =
     loc:
@@ -252,7 +263,7 @@ let
 
         options = {
           overlay = lib.mkOption {
-            type = types.attrsOf overlayEntry;
+            type = types.attrsOf (overlayEntry loc);
             default = { };
             example = lib.literalExpression ''
               {
@@ -261,7 +272,9 @@ let
               }
             '';
             description = ''
-              Files and directories the game sees at the given paths, served for the session. The real files are not changed, and a missing parent directory is created. Anything the game writes in a directory holding a served path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its `slug`. A served file at the top level redirects every write in the ${loc}.
+              Files and directories to add or replace while this app runs. The real files aren't changed.
+
+              Changes the app makes to files from `overlay` are undone at the next launch. Anything else it writes in the same directories is kept in `$XDG_DATA_HOME/steam-config-nix/apps/<app ID or slug>/writes/${loc}`. Use `passthrough` for saves.
             '';
           };
           hide = lib.mkOption {
@@ -269,7 +282,7 @@ let
             default = [ ];
             example = [ "movies/intro.bik" ];
             description = ''
-              Paths the game does not see. The real files stay. Anything the game writes in a directory holding a hidden path, or below it, persists in `$XDG_DATA_HOME/steam-config-nix/apps/<app>/writes/${loc}` instead, where `<app>` is the app ID, or for a non-Steam app its `slug`.
+              Files and directories to hide from this app while it runs. The real files aren't changed. Anything the app writes in the same directories is kept in `$XDG_DATA_HOME/steam-config-nix/apps/<app ID or slug>/writes/${loc}`.
             '';
           };
           passthrough = lib.mkOption {
@@ -277,11 +290,11 @@ let
             default = [ ];
             example = [ "Saves" ];
             description = ''
-              Directories the game writes to in place instead of under `$XDG_DATA_HOME/steam-config-nix`, for saves and configs that Steam Cloud syncs or that you edit by hand. A served or hidden path cannot be inside one. The directory is created when it does not exist.
+              Directories this app can write to directly, for saves and other files that Steam Cloud syncs. Directories that don't exist are created.
             '';
           };
           writeDefault = lib.mkOption {
-            type = types.attrsOf writeDefaultEntry;
+            type = types.attrsOf (writeDefaultEntry loc);
             default = { };
             example = lib.literalExpression ''
               {
@@ -289,11 +302,11 @@ let
               }
             '';
             description = ''
-              Files written once, when the target does not exist, where the game sees them. The game and you own them from then on. A changed `source` is not written until the file is deleted.
+              Files and directories to write when they don't exist yet. Existing ones are never changed, so delete one to have it written again.
             '';
           };
           writeKeys = lib.mkOption {
-            type = types.attrsOf writeKeysEntry;
+            type = types.attrsOf (writeKeysEntry loc);
             default = { };
             example = lib.literalExpression ''
               {
@@ -304,7 +317,9 @@ let
               }
             '';
             description = ''
-              Keys set in files the game owns, before every launch, where the game sees them. Other keys are kept. A copy of each file as it was before the first write is kept under `$XDG_DATA_HOME/steam-config-nix/apps/<app>/originals/${loc}`, where `<app>` is the app ID, or for a non-Steam app its `slug`. Removing an entry leaves the keys in place.
+              Keys to set in this app's own config files before every launch. Other keys aren't changed.
+
+              The original file is kept in `$XDG_DATA_HOME/steam-config-nix/apps/<app ID or slug>/originals/${loc}`, and isn't restored when you remove the file from `writeKeys`.
             '';
           };
           messages = lib.mkOption {
@@ -388,14 +403,14 @@ in
         game = lib.mkOption {
           type = location "game";
           default = { };
-          description = "Files in the game's install directory.";
+          description = "Files in this app's install directory.";
         };
       }
       // {
         prefix = lib.mkOption {
           type = location "prefix";
           default = { };
-          description = "Files in the app's Proton prefix, relative to its `pfx` directory. Skipped until the prefix exists.";
+          description = "Files in this app's Proton prefix, relative to its `pfx` directory. Skipped until the prefix exists.";
         };
       };
 

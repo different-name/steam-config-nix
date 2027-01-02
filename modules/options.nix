@@ -47,7 +47,9 @@ let
 in
 {
   imports = [
-    (lib.mkRemovedOptionModule [ "programs" "steam" "config" ] "Use `programs.steam-config` instead.")
+    (lib.mkRemovedOptionModule [ "programs" "steam" "config" ]
+      "Use `programs.steam-config` instead, see https://different-name.github.io/steam-config-nix/docs/upgrade-0.7/ to move a 0.6 configuration."
+    )
     (lib.mkRemovedOptionModule [ "programs" "steam-config" "package" ]
       "Use `programs.steam-config.packages.patcher` and `programs.steam-config.packages.launch` instead."
     )
@@ -68,10 +70,10 @@ in
       description = ''
         What to do when configuration changes need to be written while Steam is running:
 
-        - `"wait"`: wait for Steam to exit, then apply the changes
-        - `"close"`: close Steam and apply the changes, waiting for any running games to exit first
+        - `"wait"`: wait until Steam is closed, then apply the changes
+        - `"close"`: close Steam and apply the changes, once any running games are closed
         - `"force-close"`: close Steam and apply the changes immediately, even if a game is running
-        - `"skip"`: skip writing, and apply the changes on the next activation
+        - `"skip"`: leave the changes until the next rebuild or login
       '';
     };
 
@@ -87,7 +89,7 @@ in
         type = types.package;
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.steam-config-patcher;
         defaultText = lib.literalMD "`steam-config-patcher` from this flake";
-        description = "The patcher, which writes the configuration into Steam's files while Steam is closed.";
+        description = "The steam-config-patcher package to use. It writes the configuration to Steam's files.";
       };
 
       launch = lib.mkOption {
@@ -97,8 +99,8 @@ in
             osSteamConfig.packages.launch
           else
             self.packages.${pkgs.stdenv.hostPlatform.system}.steam-config-launch;
-        defaultText = lib.literalMD "`steam-config-launch` from this flake, or the NixOS value under Home Manager when the NixOS module is enabled";
-        description = "The launch step Steam runs every game through, which applies an app's launch options and serves its files. It is on `PATH` for `steam-config-launch show <app>`. Under Home Manager with the NixOS module enabled, Steam runs the NixOS value. Steam preloads its overlay library into this step, so build a replacement statically or from the nixpkgs Steam comes from.";
+        defaultText = lib.literalMD "`steam-config-launch` from this flake, or under Home Manager, the value from NixOS if this module is enabled there";
+        description = "The steam-config-launch package to use. Steam loads the Steam Overlay into it, so it must be built statically or with the same nixpkgs as Steam.";
       };
     };
 
@@ -106,7 +108,7 @@ in
       type = types.listOf types.path;
       default = [ ];
       example = [ "/mnt/games/SteamLibrary" ];
-      description = "Steam library folders added to the client, as in Settings > Storage. A folder that does not exist yet is created. Removing one here removes it from Steam when this module added it, and its games stay on disk.";
+      description = "Library folders to add to Steam, as in Settings > Storage. Folders that don't exist are created. Removing a folder from this list doesn't delete its games.";
     };
 
     env = lib.mkOption {
@@ -119,7 +121,7 @@ in
         }
       '';
       description = ''
-        Environment variables for every game and non-Steam app Steam launches, including ones not configured here. Set a value to `null` to unset that variable. `true` is exported as `1`, `false` as an empty string and a float such as `1.5` as `1.5`. An app's own `env` takes precedence.
+        Environment variables to set for all Steam and non-Steam apps, including ones that aren't in your configuration. Variables set to `null` are unset. An app's own `env` takes precedence.
       '';
     };
 
@@ -128,7 +130,7 @@ in
       default = null;
       example = "proton_experimental";
       description = ''
-        Compatibility tool for Steam Play, as in Settings > Compatibility. Either the internal name of an installed tool or a package containing one.
+        Default compatibility tool, as in Settings > Compatibility. Either the internal name of an installed tool or a package containing one.
       '';
     };
 
@@ -137,11 +139,7 @@ in
       default = null;
       example = false;
       description = ''
-        Whether download rates are shown in bits per second.
-
-        - `false`: MB/s (bytes)
-        - `true`: Mb/s (bits)
-        - `null`: the existing Steam setting is left alone
+        Whether to show download speeds in bits per second instead of bytes. If `null`, the setting in Steam isn't changed.
       '';
     };
 
@@ -150,7 +148,7 @@ in
       default = null;
       example = 1.25;
       description = ''
-        Scale of the Steam desktop interface, where `1.0` is the unscaled size. `null` leaves the existing Steam setting alone.
+        Scale of the Steam desktop interface, where `1.0` is the unscaled size. If `null`, the setting in Steam isn't changed.
       '';
     };
 
@@ -158,14 +156,14 @@ in
       type = types.bool;
       default = false;
       example = true;
-      description = "Install a desktop entry for every configured app, launching it through Steam.";
+      description = "Whether to install desktop entries for all configured apps.";
     };
 
     desktopEntries.libraryIcons = lib.mkOption {
       type = types.bool;
       default = true;
       example = false;
-      description = "Use each Steam app's icon from the library for its desktop entry. An app can opt out with `desktopEntry.useLibraryIcon`, and `desktopEntry.icon` set explicitly takes precedence.";
+      description = "Whether to use the icons from the Steam library for desktop entries.";
     };
 
     notifications = lib.mkOption {
@@ -173,7 +171,7 @@ in
       default = true;
       example = false;
       description = ''
-        Send desktop notifications for slow launch steps, such as installing winetricks verbs, and for anything that stops the configuration being applied.
+        Whether to send desktop notifications when winetricks verbs are being installed, or when something goes wrong.
       '';
     };
 
@@ -181,7 +179,7 @@ in
       type = mkApps "steam";
       default = { };
       description = ''
-        Configuration per Steam app, indexed by its app ID or by a name of your choosing with `id` set.
+        Steam apps to configure, by app ID. Any other name can be used when `id` is set.
       '';
     };
 
@@ -189,7 +187,7 @@ in
       type = mkApps "non-steam";
       default = { };
       description = ''
-        Configuration per non-Steam app, indexed by a name of your choosing. The name seeds the shortcut's ID unless `seed` is set, so renaming it replaces the shortcut with a new one.
+        Non-Steam apps to add to the Steam library. Renaming one adds it as a new app, unless `seed` is set.
       '';
     };
 

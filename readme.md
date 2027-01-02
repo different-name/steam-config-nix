@@ -12,10 +12,26 @@ Declaratively manage Steam and your library on NixOS or Home Manager.
 - Game files & mods
 - Non-Steam apps
 
+```nix
+programs.steam-config = {
+  enable = true;
+
+  apps."438100" = {
+    name = "VRChat";
+    compatTool = "proton_experimental";
+    args = [ "--fps=60" ];
+  };
+};
+```
+
 <!-- prettier-ignore -->
 > [!NOTE]
-> Settings kept in Steam's own files are not applied until Steam is closed. This is configurable with `onSteamRunning`, which can also close Steam for you. Launch options and game files apply at the next launch. See [How changes are applied](https://different-name.github.io/steam-config-nix/docs/applying-changes/).
+> Settings kept in Steam's own files aren't applied until Steam is closed. This is configurable with `onSteamRunning`, which can also close Steam for you. Launch options and game files apply the next time you launch a game.
 
-Start with
-[Getting started](https://different-name.github.io/steam-config-nix/docs/), or
-search [all options](https://different-name.github.io/steam-config-nix/search/).
+## Documentation
+
+- [Getting started](https://different-name.github.io/steam-config-nix/docs/)
+- [Upgrading from 0.6 to 0.7](https://different-name.github.io/steam-config-nix/docs/upgrade-0.7/)
+- [All options](https://different-name.github.io/steam-config-nix/search/)
+
+Generative AI was used for development.
