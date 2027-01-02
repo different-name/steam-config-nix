@@ -22,14 +22,14 @@ pub fn prepare(
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join("config/libraryfolders.vdf");
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log("libraryfolders.vdf is missing");
+        log("libraryfolders.vdf is missing, skipping it");
         return Ok(None);
     };
     let Some(folders) = tree
         .find_mut("libraryfolders")
         .filter(|n| n.children.is_some())
     else {
-        return Err("libraryfolders.vdf has no libraryfolders block".into());
+        return Err("file has no libraryfolders block".into());
     };
     let mut next_index = folders
         .children()
@@ -50,7 +50,7 @@ pub fn prepare(
         }
         if let Err(e) = fs::create_dir_all(configured) {
             return Err(format!(
-                "library folder {configured} could not be created: {e}"
+                "could not create the library folder {configured}: {e}"
             ));
         }
         let mut block = Node::block(&next_index.to_string());
@@ -172,7 +172,7 @@ mod tests {
         let Err(err) = prepare(&state(&extra), &steam, &Record::default()) else {
             panic!("expected an error");
         };
-        assert!(err.contains("could not be created"));
+        assert!(err.contains("could not create the library folder"));
         assert_eq!(folders(&steam).len(), 1);
     }
 

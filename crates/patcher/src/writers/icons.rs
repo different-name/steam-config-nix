@@ -22,7 +22,10 @@ fn remove_managed(hicolor: &Path) {
         for entry in apps.flatten() {
             if entry.file_name().to_string_lossy().starts_with(PREFIX) {
                 if let Err(e) = fs::remove_file(entry.path()) {
-                    log(format!("{}: {e}", entry.path().display()));
+                    log(format!(
+                        "could not remove the old icon {}: {e}",
+                        entry.path().display()
+                    ));
                 }
             }
         }
@@ -92,7 +95,7 @@ pub fn apply(steam_dir: &Path, ids: &BTreeSet<u32>, icons_dir: &Path, data_dirs:
     };
     let common: BTreeMap<u32, Dict> = loaded.unwrap_or_else(|e| {
         log(format!(
-            "Steam's app info could not be read ({e}), using the Steam icon"
+            "could not read Steam's app info ({e}), using the Steam icon instead"
         ));
         BTreeMap::new()
     });
@@ -106,20 +109,22 @@ pub fn apply(steam_dir: &Path, ids: &BTreeSet<u32>, icons_dir: &Path, data_dirs:
             .and_then(|hash| librarycache_icon(steam_dir, *id, hash))
             .or_else(|| fallback.clone());
         let Some(source) = source else {
-            log(format!("no icon available for {id}"));
+            log(format!("no icon available for {id}, skipping it"));
             continue;
         };
         let (png, w, h) = match render_png(&source) {
             Ok(r) => r,
             Err(e) => {
-                log(format!("icon for {id} could not be read: {e}"));
+                log(format!(
+                    "could not read the icon for {id}: {e}, skipping it"
+                ));
                 continue;
             }
         };
         let dir = hicolor.join(format!("{w}x{h}/apps"));
         let path = dir.join(format!("{PREFIX}{id}.png"));
         if let Err(e) = fs::create_dir_all(&dir).and_then(|_| write_atomic(&path, &png)) {
-            log(format!("{}: {e}", path.display()));
+            log(format!("could not write the icon {}: {e}", path.display()));
         }
     }
 }

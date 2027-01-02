@@ -166,7 +166,7 @@ fn tokenize(text: &str) -> Result<Vec<Token>, String> {
                 i += 1;
                 loop {
                     let Some(&c) = chars.get(i) else {
-                        return Err(format!("unterminated string (line {line})"));
+                        return Err(format!("file ends inside a quoted string at line {line}"));
                     };
                     i += 1;
                     match c {
@@ -184,7 +184,11 @@ fn tokenize(text: &str) -> Result<Vec<Token>, String> {
                                     out.push('\\');
                                     other
                                 }
-                                None => return Err(format!("unterminated string (line {line})")),
+                                None => {
+                                    return Err(format!(
+                                        "file ends inside a quoted string at line {line}"
+                                    ));
+                                }
                             };
                             out.push(unescaped);
                         }
@@ -218,7 +222,7 @@ pub fn parse(text: &str) -> Result<Node, String> {
         match (pending.take(), token) {
             (None, Token::Str(s)) => pending = Some(s),
             (None, Token::Close) => {
-                let done = stack.pop().ok_or("unexpected '}'")?;
+                let done = stack.pop().ok_or("unexpected closing brace")?;
                 stack
                     .last_mut()
                     .unwrap_or(&mut root)
@@ -226,7 +230,7 @@ pub fn parse(text: &str) -> Result<Node, String> {
                     .get_or_insert_with(Vec::new)
                     .push(done);
             }
-            (None, Token::Open) => return Err("unexpected '{'".into()),
+            (None, Token::Open) => return Err("unexpected opening brace".into()),
             (Some(key), Token::Str(value)) => {
                 top.children.get_or_insert_with(Vec::new).push(Node {
                     name: key,
@@ -242,7 +246,7 @@ pub fn parse(text: &str) -> Result<Node, String> {
         return Err(format!("key {key:?} has no value"));
     }
     if let Some(open) = stack.last() {
-        return Err(format!("unclosed block {:?}", open.name));
+        return Err(format!("block {:?} is not closed", open.name));
     }
     Ok(root)
 }
@@ -545,6 +549,9 @@ mod tests {
             parse("\"Root\"\n{\n\t\"key\"\n}\n").unwrap_err(),
             "key \"key\" has no value"
         );
-        assert_eq!(parse("\"a\nb").unwrap_err(), "unterminated string (line 2)");
+        assert_eq!(
+            parse("\"a\nb").unwrap_err(),
+            "file ends inside a quoted string at line 2"
+        );
     }
 }

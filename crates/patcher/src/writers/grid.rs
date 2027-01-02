@@ -38,14 +38,20 @@ pub fn apply(
         let path = grid_dir.join(name);
         if links_to(&path, target) {
             if let Err(e) = fs::remove_file(&path) {
-                log(format!("{}: {e}", path.display()));
+                log(format!(
+                    "could not remove the old artwork link {}: {e}",
+                    path.display()
+                ));
                 written.insert(name.clone(), target.clone());
             }
         }
     }
     if !desired.is_empty() {
         if let Err(e) = fs::create_dir_all(grid_dir) {
-            log(format!("{}: {e}", grid_dir.display()));
+            log(format!(
+                "could not create the grid directory {}: {e}, skipping artwork for this user",
+                grid_dir.display()
+            ));
             return previous.clone();
         }
     }
@@ -54,12 +60,18 @@ pub fn apply(
         if !links_to(&path, source) {
             if fs::symlink_metadata(&path).is_ok() {
                 if let Err(e) = fs::remove_file(&path) {
-                    log(format!("{}: {e}", path.display()));
+                    log(format!(
+                        "could not remove {}, which is in the way of an artwork link: {e}, skipping that artwork",
+                        path.display()
+                    ));
                     continue;
                 }
             }
             if let Err(e) = symlink(source, &path) {
-                log(format!("{}: {e}", path.display()));
+                log(format!(
+                    "could not create the artwork link {}: {e}, skipping that artwork",
+                    path.display()
+                ));
                 continue;
             }
         }

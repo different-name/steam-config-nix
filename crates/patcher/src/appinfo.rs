@@ -43,7 +43,9 @@ fn read_strings(data: &[u8], mut position: usize, count: u32) -> Result<Vec<Stri
 pub fn load_common(data: &[u8], ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Dict>, String> {
     let magic = u32_at(data, 0)?;
     if magic != MAGIC_V40 && magic != MAGIC_V41 {
-        return Err(format!("unsupported appinfo.vdf version 0x{magic:08x}"));
+        return Err(format!(
+            "appinfo.vdf version 0x{magic:08x} is not supported"
+        ));
     }
     let mut offset = 8;
     let strings = if magic == MAGIC_V41 {
@@ -103,7 +105,7 @@ pub fn shard(app_id: u32) -> u8 {
 pub fn load_shard(data: &[u8], ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Dict>, String> {
     let magic = u32_at(data, 0)?;
     if magic != MAGIC_V42 {
-        return Err(format!("unsupported appinfo shard version 0x{magic:08x}"));
+        return Err(format!("shard version 0x{magic:08x} is not supported"));
     }
     let app_count = u32_at(data, 16)?;
     let index_size = u32_at(data, 20)? as usize;
@@ -139,7 +141,7 @@ pub fn load_sharded(dir: &Path, ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Dic
         by_shard.entry(shard(*id)).or_default().insert(*id);
     }
     if !dir.is_dir() {
-        return Err(format!("{} does not exist", dir.display()));
+        return Err(format!("directory {} does not exist", dir.display()));
     }
     let mut result = BTreeMap::new();
     for (shard, ids) in by_shard {
@@ -147,7 +149,7 @@ pub fn load_sharded(dir: &Path, ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Dic
         let data = match std::fs::read(&path) {
             Ok(data) => data,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(e) => return Err(format!("{}: {e}", path.display())),
+            Err(e) => return Err(format!("could not read {}: {e}", path.display())),
         };
         let found = load_shard(&data, &ids).map_err(|e| format!("{}: {e}", path.display()))?;
         result.extend(found);

@@ -47,7 +47,7 @@ impl Record {
         };
         let record: Record = serde_json::from_str(&text).map_err(|e| e.to_string())?;
         if record.version != 1 {
-            return Err(format!("unknown version {}", record.version));
+            return Err(format!("version {} is not supported", record.version));
         }
         Ok(record)
     }
