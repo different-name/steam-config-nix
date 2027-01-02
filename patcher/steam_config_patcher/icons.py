@@ -93,20 +93,50 @@ def _resolve_source(
     return _librarycache_icon(steam_dir, app_id, hash_)
 
 
+def _load_appinfo_common(steam_dir: Path, app_ids: set[int]) -> dict[int, dict]:
+    appinfo_path = steam_dir.joinpath("appcache", "appinfo.vdf")
+    try:
+        return appinfo.load_common(appinfo_path.read_bytes(), app_ids=app_ids)
+    except FileNotFoundError:
+        pass
+    except appinfo.AppInfoError as error:
+        LOG.warning("could not parse appinfo.vdf (%s), using fallback icons", error)
+        return {}
+
+    shard_dir = steam_dir.joinpath("appcache", "appinfo")
+    if not shard_dir.is_dir():
+        LOG.warning("appinfo.vdf not found, using fallback icons")
+        return {}
+
+    by_shard: dict[int, set[int]] = {}
+    for app_id in app_ids:
+        by_shard.setdefault(appinfo.shard_index(app_id), set()).add(app_id)
+
+    common: dict[int, dict] = {}
+    for shard, shard_app_ids in sorted(by_shard.items()):
+        shard_path = shard_dir / f"appinfo_{shard:02x}.vdf"
+        try:
+            data = shard_path.read_bytes()
+        except FileNotFoundError:
+            continue
+        try:
+            common.update(appinfo.load_common(data, app_ids=shard_app_ids))
+        except appinfo.AppInfoError as error:
+            LOG.warning(
+                "could not parse %s (%s), using fallback icons",
+                shard_path.name,
+                error,
+            )
+    return common
+
+
 def apply_library_icons(steam_dir: Path, app_ids: set[int]) -> None:
     hicolor = _hicolor_dir()
     _remove_managed_icons(hicolor)
     if not app_ids:
         return
 
-    common: dict[int, dict] = {}
-    appinfo_path = steam_dir.joinpath("appcache", "appinfo.vdf")
-    try:
-        common = appinfo.load_common(appinfo_path.read_bytes(), app_ids=app_ids)
-    except FileNotFoundError:
-        LOG.warning("appinfo.vdf not found, using fallback icons")
-    except appinfo.AppInfoError as error:
-        LOG.warning("could not parse appinfo.vdf (%s), using fallback icons", error)
+    common = _load_appinfo_common(steam_dir, app_ids)
 
     fallback = _fallback_icon()
 

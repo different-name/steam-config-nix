@@ -6,9 +6,11 @@ from steam_config_patcher.vdf import binary
 from steam_config_patcher.vdf.appinfo import (
     MAGIC_V40,
     MAGIC_V41,
+    MAGIC_V42,
     AppInfoError,
     icon_hash,
     load_common,
+    shard_index,
 )
 
 _APP_HEADER_AFTER_SIZE = 4 + 4 + 8 + 20 + 4 + 20
@@ -119,6 +121,73 @@ def test_icon_hash_none_when_absent():
     assert icon_hash({"name": "X"}) is None
 
 
+def _build_v42_shard(apps, idx=0, shard_count=256):
+    strings = []
+    index_parts = []
+    data_parts = []
+    data_offset = 0
+    for app_id, common in apps.items():
+        blob = _encode_v41_blob({"appinfo": {"common": common}}, strings)
+        entry = b"\x00" * 20 + blob
+        summary = struct.pack("<IIQ", 0, 0, 0) + b"\x00" + b"\x00" * 20
+        index_parts.append(
+            struct.pack("<IIII", app_id, data_offset, len(entry), len(summary))
+            + summary
+        )
+        data_parts.append(entry)
+        data_offset += len(entry)
+
+    index = b"".join(index_parts)
+    string_table = b"".join(s.encode("utf-8") + b"\x00" for s in strings)
+    data_section = b"".join(data_parts)
+    header = struct.pack(
+        "<IIIIIIIIIII",
+        MAGIC_V42,
+        1,
+        idx,
+        shard_count,
+        len(apps),
+        len(index),
+        len(strings),
+        len(string_table),
+        len(data_section),
+        0,
+        0,
+    )
+    return header + index + string_table + data_section
+
+
 def test_unsupported_version_is_rejected():
     with pytest.raises(AppInfoError):
         load_common(struct.pack("<II", 0x07564427, 1))
+
+
+def test_v42_shard_extracts_common_blocks():
+    result = load_common(_build_v42_shard(APPS))
+
+    assert result[438100]["name"] == "VRChat"
+    assert result[1091500]["icon"] == "ccc333"
+
+
+def test_v42_shard_app_ids_filter():
+    result = load_common(_build_v42_shard(APPS), app_ids={438100})
+
+    assert set(result) == {438100}
+
+
+def test_v42_empty_shard():
+    assert load_common(_build_v42_shard({})) == {}
+
+
+def test_v42_truncated_shard_is_rejected():
+    with pytest.raises(AppInfoError):
+        load_common(struct.pack("<II", MAGIC_V42, 1))
+    with pytest.raises(AppInfoError):
+        load_common(_build_v42_shard(APPS)[:-1])
+
+
+def test_shard_index_in_byte_range():
+    assert shard_index(620) == shard_index(620)
+    assert 0 <= shard_index(620) <= 0xFF
+    assert 0 <= shard_index(438100) <= 0xFF
+    assert 0 <= shard_index(1091500) <= 0xFF

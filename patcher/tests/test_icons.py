@@ -4,7 +4,7 @@ from PIL import Image
 
 from steam_config_patcher import icons
 from steam_config_patcher.vdf import binary
-from steam_config_patcher.vdf.appinfo import MAGIC_V40
+from steam_config_patcher.vdf.appinfo import MAGIC_V40, MAGIC_V42, shard_index
 
 _APP_HEADER_AFTER_SIZE = 4 + 4 + 8 + 20 + 4 + 20
 
@@ -125,3 +125,80 @@ def test_apply_no_apps_is_noop(tmp_path, monkeypatch):
     icons.apply_library_icons(steam, set())
 
     assert not (home / ".local/share/icons/hicolor").exists()
+
+
+def _build_v42_shard(apps, idx):
+    strings = []
+
+    def s_index(value):
+        if value not in strings:
+            strings.append(value)
+        return strings.index(value)
+
+    def encode(node):
+        parts = []
+        for key, value in node.items():
+            if isinstance(value, dict):
+                parts.append(b"\x00" + struct.pack("<I", s_index(key)))
+                parts.append(encode(value))
+            elif isinstance(value, str):
+                parts.append(b"\x01" + struct.pack("<I", s_index(key)))
+                parts.append(value.encode("utf-8") + b"\x00")
+            else:
+                parts.append(b"\x02" + struct.pack("<I", s_index(key)))
+                parts.append(struct.pack("<I", value))
+        parts.append(b"\x08")
+        return b"".join(parts)
+
+    index_parts = []
+    data_parts = []
+    offset = 0
+    for app_id, common in apps.items():
+        entry = b"\x00" * 20 + encode({"appinfo": {"common": common}})
+        summary = struct.pack("<IIQ", 0, 0, 0) + b"\x00" + b"\x00" * 20
+        index_parts.append(
+            struct.pack("<IIII", app_id, offset, len(entry), len(summary)) + summary
+        )
+        data_parts.append(entry)
+        offset += len(entry)
+
+    index = b"".join(index_parts)
+    string_table = b"".join(s.encode("utf-8") + b"\x00" for s in strings)
+    data_section = b"".join(data_parts)
+    header = struct.pack(
+        "<IIIIIIIIIII",
+        MAGIC_V42,
+        1,
+        idx,
+        256,
+        len(apps),
+        len(index),
+        len(strings),
+        len(string_table),
+        len(data_section),
+        0,
+        0,
+    )
+    return header + index + string_table + data_section
+
+
+def test_apply_reads_sharded_v42_appinfo(tmp_path, monkeypatch):
+    home = _set_home(monkeypatch, tmp_path)
+    steam = tmp_path / "steam"
+    shard_dir = steam / "appcache" / "appinfo"
+    shard_dir.mkdir(parents=True)
+    idx = shard_index(620)
+    (shard_dir / f"appinfo_{idx:02x}.vdf").write_bytes(
+        _build_v42_shard({620: {"name": "Portal", "icon": "abc123"}}, idx)
+    )
+    lib_dir = steam / "appcache" / "librarycache" / "620"
+    lib_dir.mkdir(parents=True)
+    Image.new("RGB", (32, 32), "green").save(lib_dir / "abc123.jpg")
+
+    icons.apply_library_icons(steam, {620})
+
+    out = _managed(home, "32x32", 620)
+    assert out.is_file()
+    with Image.open(out) as image:
+        assert image.format == "PNG"
+        assert image.size == (32, 32)
