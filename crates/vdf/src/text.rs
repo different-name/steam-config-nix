@@ -238,7 +238,12 @@ pub fn parse(text: &str) -> Result<Node, String> {
                     children: None,
                 })
             }
-            (Some(key), Token::Open) => stack.push(Node::block(&key)),
+            (Some(key), Token::Open) => {
+                if stack.len() >= crate::MAX_DEPTH {
+                    return Err("nested too deeply".into());
+                }
+                stack.push(Node::block(&key))
+            }
             (Some(key), Token::Close) => return Err(format!("key {key:?} has no value")),
         }
     }
@@ -295,6 +300,25 @@ mod tests {
             value: Some(value.into()),
             children: None,
         }
+    }
+
+    fn nested(levels: usize) -> String {
+        "\"k\" { ".repeat(levels) + &"} ".repeat(levels)
+    }
+
+    #[test]
+    fn deep_nesting_is_an_error_not_a_stack_overflow() {
+        assert_eq!(parse(&nested(1_000_000)).unwrap_err(), "nested too deeply");
+    }
+
+    #[test]
+    fn parses_up_to_the_limit_and_refuses_one_more() {
+        let root = parse(&nested(crate::MAX_DEPTH)).unwrap();
+        drop(dump(&root));
+        assert_eq!(
+            parse(&nested(crate::MAX_DEPTH + 1)).unwrap_err(),
+            "nested too deeply"
+        );
     }
 
     #[test]
