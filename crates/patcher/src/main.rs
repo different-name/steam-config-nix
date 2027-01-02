@@ -12,6 +12,7 @@ use std::fs;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use record::Record;
 use state::{OnSteamRunning, State};
@@ -19,6 +20,13 @@ use writers::Outcome;
 
 pub fn log(msg: impl AsRef<str>) {
     eprintln!("steam-config-nix: {}", msg.as_ref());
+}
+
+static SKIPPED: AtomicBool = AtomicBool::new(false);
+
+pub fn skip(msg: impl AsRef<str>) {
+    log(msg);
+    SKIPPED.store(true, Ordering::Relaxed);
 }
 
 fn notify(state: &State, body: &str) {
@@ -91,6 +99,7 @@ fn prepare(
     users: &[u32],
     record: &Record,
 ) -> (Vec<Outcome>, Vec<String>) {
+    SKIPPED.store(false, Ordering::Relaxed);
     let mut outcomes = Vec::new();
     let mut failed = Vec::new();
     let mut collect = |description: String, result: Result<Option<Outcome>, String>| match result {
@@ -180,7 +189,7 @@ fn main() {
     if outcomes.iter().any(|o| o.bytes.is_some()) && steam::steam_is_running() {
         match state.on_steam_running {
             OnSteamRunning::Skip => {
-                let msg = "Steam is running, skipping patching";
+                let msg = "Steam is running, skipping Steam's settings";
                 log(msg);
                 notify(&state, msg);
                 outcomes.clear();
@@ -221,10 +230,10 @@ fn main() {
         record.apply(outcome.delta);
     }
     if !skipped {
-        if written.is_empty() {
-            log("Steam's settings already match");
-        } else {
+        if !written.is_empty() {
             log(format!("wrote {}", written.join(", ")));
+        } else if failed.is_empty() && !SKIPPED.load(Ordering::Relaxed) {
+            log("Steam's settings already match");
         }
     }
 

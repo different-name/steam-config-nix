@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use crate::log;
 use crate::managed::Managed;
 use crate::record::Record;
 use crate::state::State;
@@ -20,22 +19,8 @@ pub fn prepare(
     record: &Record,
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join(format!("userdata/{uid}/config/localconfig.vdf"));
-    let Some((original, mut tree)) = read_tree(&path)? else {
-        log(format!(
-            "localconfig.vdf for user {uid} is missing, skipping it"
-        ));
-        return Ok(None);
-    };
     let file = file_id(uid);
     let prev = record.keys_for(&file);
-    let mut managed = Managed::new(&file, &prev);
-    if let Some(bits) = state.display_rates_as_bits {
-        managed.set_leaf(
-            &mut tree,
-            &[ROOT, "system", "displayratesasbits"],
-            if bits { "1" } else { "0" },
-        );
-    }
     let mut per_app: Vec<(String, Option<bool>, Option<u8>)> = state
         .apps
         .iter()
@@ -47,6 +32,26 @@ pub fn prepare(
             .iter()
             .map(|(id, s)| (id.to_string(), s.overlay, None)),
     );
+    let Some((original, mut tree)) = read_tree(&path)? else {
+        let configured = state.display_rates_as_bits.is_some()
+            || per_app
+                .iter()
+                .any(|(_, overlay, input)| overlay.is_some() || input.is_some());
+        if configured || !prev.is_empty() {
+            crate::skip(format!(
+                "localconfig.vdf for user {uid} is missing, skipping it"
+            ));
+        }
+        return Ok(None);
+    };
+    let mut managed = Managed::new(&file, &prev);
+    if let Some(bits) = state.display_rates_as_bits {
+        managed.set_leaf(
+            &mut tree,
+            &[ROOT, "system", "displayratesasbits"],
+            if bits { "1" } else { "0" },
+        );
+    }
     for (id, overlay, steam_input) in &per_app {
         if let Some(overlay) = overlay {
             managed.set_leaf(

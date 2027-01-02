@@ -148,6 +148,10 @@ let
   stateA2 = mkState "state-a2" (full 1.5);
   stateA3 = mkState "state-a3" (full 1.75);
   stateS = mkState "state-s" (full 1.5 // { onSteamRunning = "skip"; });
+  stateScale = mkState "state-scale" {
+    onSteamRunning = "wait";
+    desktopUiScale = 1.25;
+  };
   stateB = mkState "state-b" {
     onSteamRunning = "close";
     apps = { };
@@ -205,6 +209,47 @@ let
     diff -r steam.before "$steam"
     rm -r steam.before
 
+    echo "== a skipped file is not reported as matching"
+    mv "$config" config.away
+    run ${stateA}
+    grep -q 'skipping config.vdf' err
+    if grep -q 'already match' err; then exit 1; fi
+    mv config.away "$config"
+
+    echo "== a missing file nothing is set for does not hide a match"
+    lone=$HOME/lone
+    mkdir -p "$lone/.steam"
+    cp -r ${steamTree} "$lone/.steam/root"
+    chmod -R u+w "$lone/.steam/root"
+    mkdir -p "$lone/.steam/root/userdata/2/config"
+    rm "$lone/.steam/root/config/libraryfolders.vdf"
+    HOME=$lone run ${stateScale}
+    grep -q 'wrote config.vdf' err
+    HOME=$lone run ${stateScale}
+    grep -q 'already match' err
+    absent 'skipping' err
+    HOME=$lone run ${stateA}
+    grep -q 'localconfig.vdf for user 2 is missing' err
+    grep -q 'libraryfolders.vdf is missing' err
+
+    echo "== a file skipped before the wait does not hide a match after it"
+    cp "$local" local.kept
+    sed -i 's/"displayratesasbits"\(\s*\)"1"/"displayratesasbits"\1"0"/' "$local"
+    mv "$config" config.away
+    bin/steam 300 &
+    sleeper=$!
+    sleep 1
+    ${patcher} ${stateA} 2>err2 &
+    waiting=$!
+    sleep 3
+    grep -q 'skipping config.vdf' err2
+    mv config.away "$config"
+    mv local.kept "$local"
+    pkill -x -u alice steam
+    wait $waiting
+    wait $sleeper || true
+    grep -q 'already match' err2
+
     echo "== wait holds the writes until steam exits"
     bin/steam 300 &
     sleeper=$!
@@ -258,7 +303,7 @@ let
     sleeper=$!
     sleep 1
     run ${stateS}
-    grep -q 'Steam is running, skipping patching' err
+    grep -q "Steam is running, skipping Steam's settings" err
     cmp config.before "$config"
     cmp local.before "$local"
     present '"DesktopUIScale"\s*"1.25"' "$config"

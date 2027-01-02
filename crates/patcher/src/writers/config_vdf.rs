@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use crate::compat;
-use crate::log;
 use crate::managed::Managed;
 use crate::record::Record;
 use crate::state::{CompatTool, State};
@@ -45,15 +44,18 @@ pub fn prepare(
     record: &Record,
 ) -> Result<Option<Outcome>, String> {
     let path = steam_dir.join("config/config.vdf");
+    let prev = record.keys_for(FILE);
+    let tools = state.compat_tools();
     let Some((original, mut tree)) = read_tree(&path)? else {
-        log(
-            "Steam has not finished its first start, skipping config.vdf, let Steam finish starting and activate again",
-        );
+        if !(tools.is_empty() && state.desktop_ui_scale.is_none() && prev.is_empty()) {
+            crate::skip(
+                "Steam has not finished its first start, skipping config.vdf, let Steam finish starting and activate again",
+            );
+        }
         return Ok(None);
     };
-    let prev = record.keys_for(FILE);
     let mut managed = Managed::new(FILE, &prev);
-    for (id, tool) in state.compat_tools() {
+    for (id, tool) in tools {
         let name = resolve(tool)?;
         let id = id.to_string();
         let priority = if id == "0" { "75" } else { "250" };

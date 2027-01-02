@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::log;
 use crate::managed::Managed;
 use crate::record::Record;
 use crate::state::State;
@@ -37,7 +36,7 @@ pub fn prepare(
     let Some(path) = find_app_manifest(steam_dir, app_id) else {
         if !settings.is_empty() {
             let keys: Vec<&str> = settings.iter().map(|(p, _)| *p.last().unwrap()).collect();
-            log(format!(
+            crate::skip(format!(
                 "app {app_id} is not installed, skipping {}, install it and activate again",
                 keys.join(", ")
             ));
