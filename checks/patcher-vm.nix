@@ -60,7 +60,7 @@ let
       }
     }
     EOF
-    cat > $out/config/libraryfolders.vdf <<'EOF'
+    cat > $out/steamapps/libraryfolders.vdf <<'EOF'
     "libraryfolders"
     {
       "0"
@@ -174,7 +174,7 @@ let
     config=$steam/config/config.vdf
     local=$steam/userdata/1/config/localconfig.vdf
     manifest=$steam/steamapps/appmanifest_620.acf
-    folders=$steam/config/libraryfolders.vdf
+    folders=$steam/steamapps/libraryfolders.vdf
     shortcuts=$steam/userdata/1/config/shortcuts.vdf
     grid=$steam/userdata/1/config/grid
     prior=$HOME/.local/share/steam-config-nix/prior.json
@@ -222,7 +222,7 @@ let
     cp -r ${steamTree} "$lone/.steam/root"
     chmod -R u+w "$lone/.steam/root"
     mkdir -p "$lone/.steam/root/userdata/2/config"
-    rm "$lone/.steam/root/config/libraryfolders.vdf"
+    rm "$lone/.steam/root/steamapps/libraryfolders.vdf"
     HOME=$lone run ${stateScale}
     grep -q 'wrote config.vdf' err
     HOME=$lone run ${stateScale}
