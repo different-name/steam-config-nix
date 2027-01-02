@@ -39,8 +39,14 @@ keep using the old path.
 
 ## What still points at the old location
 
-Steam creates an empty `steamapps/compatdata/<id>` regardless, and any tool that
-looks a prefix up by app ID, `protontricks` included, will find that one.
+Steam still creates `steamapps/compatdata/<id>`, and on Proton Experimental
+(11.0-100) it can populate that directory with a full Proton prefix before
+launch rather than leaving it empty. Any tool that looks a prefix up by app ID,
+`protontricks` included, will find that one.
+
+For games that use Steam Cloud, Steam can sync cloud saves into
+`steamapps/compatdata/<id>` instead of the relocated `prefixPath`, splitting
+cloud saves from the saves the game actually reads and writes.
 
 The prefix also has to be reachable from inside the Steam runtime container.
 Paths under your home directory work. `/tmp` does not, because the container has
